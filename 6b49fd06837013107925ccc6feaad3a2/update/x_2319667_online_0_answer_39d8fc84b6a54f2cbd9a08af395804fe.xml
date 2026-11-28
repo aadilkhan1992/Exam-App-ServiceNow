@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="x_2319667_online_0_answer">
+    <x_2319667_online_0_answer action="INSERT_OR_UPDATE">
+        <answer_text>3.41</answer_text>
+        <is_correct>false</is_correct>
+        <order>2</order>
+        <question display_value="">af26431017924b6bbe8342dc74b71ee5</question>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-11-28 07:02:25</sys_created_on>
+        <sys_id>39d8fc84b6a54f2cbd9a08af395804fe</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-11-28 07:02:25</sys_updated_on>
+    </x_2319667_online_0_answer>
+</record_update>
