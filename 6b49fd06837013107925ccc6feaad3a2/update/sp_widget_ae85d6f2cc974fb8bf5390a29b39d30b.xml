@@ -730,17 +730,26 @@
     // Handle submit action
     if (input && input.action === 'submit_exam') {
         // Prevent double submission for non-exempt users
+        // Allow retake if current IP differs from ALL previous attempt IPs
         var isExempt = gs.hasRole('admin') || ('' + gs.getUserName()) === 'aadil.khan';
         if (!isExempt) {
+            var currentIP = '' + gs.getSession().getClientIP();
+            var ipUsedBefore = false;
             var dupCheck = new GlideRecord('x_2319667_online_0_attempt');
             dupCheck.addQuery('exam', input.exam_id);
             dupCheck.addQuery('user', gs.getUserID());
             dupCheck.addQuery('status', 'completed');
             dupCheck.query();
-            if (dupCheck.next()) {
+            while (dupCheck.next()) {
+                if (('' + dupCheck.getValue('ip_address')) === currentIP) {
+                    ipUsedBefore = true;
+                    break;
+                }
+            }
+            if (ipUsedBefore) {
                 data.submitResult = {
                     success: false,
-                    error: 'You have already attempted this exam.'
+                    error: 'You have already attempted this exam from this device.'
                 };
                 return;
             }
@@ -890,19 +899,21 @@
             data.passingScore = parseInt(examGr.getValue('passing_score'), 10) || 70;
         }
 
-        // One-attempt check: if not exempt, check for existing completed attempt
+        // One-attempt check: if not exempt, check for existing completed attempt from SAME IP
+        // Different IP = different device, allow retake
         if (!data.isExempt) {
             var attemptCheck = new GlideRecord('x_2319667_online_0_attempt');
             attemptCheck.addQuery('exam', data.examId);
             attemptCheck.addQuery('user', userId);
             attemptCheck.addQuery('status', 'completed');
+            attemptCheck.addQuery('ip_address', data.clientIP);
             attemptCheck.query();
             if (attemptCheck.next()) {
                 data.alreadyAttempted = true;
                 data.previousScore = parseInt(attemptCheck.getValue('score'), 10) || 0;
                 data.previousAttemptDate = '' + attemptCheck.getValue('end_time');
                 data.previousPassed = data.previousScore >= (data.passingScore || 70);
-                // Don't load questions for already-attempted exams
+                // Don't load questions for already-attempted exams from same IP
                 return;
             }
         }
