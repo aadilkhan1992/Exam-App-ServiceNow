@@ -321,25 +321,47 @@
         attemptGr.setValue('status', 'completed');
 
         var totalCorrect = 0;
-        var totalQuestions = input.responses.length;
+        var responses = input.responses || [];
+        var totalQuestions = responses.length;
 
         // Grade each question
-        for (var r = 0; r < input.responses.length; r++) {
-            var resp = input.responses[r];
-            // Get correct answers for this question
+        for (var r = 0; r < responses.length; r++) {
+            var resp = responses[r];
+            var questionId = '' + resp.question_id;
+
+            // Get correct answer sys_ids from the database
             var correctAnswers = [];
             var ansGr = new GlideRecord('x_2319667_online_0_answer');
-            ansGr.addQuery('question', resp.question_id);
-            ansGr.addQuery('is_correct', true);
+            ansGr.addQuery('question', questionId);
+            ansGr.addQuery('is_correct', '1');
             ansGr.query();
             while (ansGr.next()) {
-                correctAnswers.push(ansGr.getUniqueValue());
+                correctAnswers.push('' + ansGr.getUniqueValue());
             }
-            // Compare selected with correct
-            var selected = resp.selected_answers || [];
+
+            // Get user's selected answer sys_ids, coerce each to plain string
+            var rawSelected = resp.selected_answers;
+            var selected = [];
+            if (rawSelected && rawSelected.length) {
+                for (var k = 0; k < rawSelected.length; k++) {
+                    selected.push('' + rawSelected[k]);
+                }
+            }
+
+            // Compare as sorted arrays of plain strings
             selected.sort();
             correctAnswers.sort();
-            var isCorrect = (JSON.stringify(selected) === JSON.stringify(correctAnswers));
+
+            var isCorrect = false;
+            if (selected.length === correctAnswers.length && selected.length > 0) {
+                isCorrect = true;
+                for (var m = 0; m < selected.length; m++) {
+                    if (selected[m] !== correctAnswers[m]) {
+                        isCorrect = false;
+                        break;
+                    }
+                }
+            }
             if (isCorrect) totalCorrect++;
         }
 
@@ -350,23 +372,46 @@
         var attemptId = attemptGr.insert();
 
         // Save individual responses
-        for (var s = 0; s < input.responses.length; s++) {
-            var respData = input.responses[s];
+        for (var s = 0; s < responses.length; s++) {
+            var respData = responses[s];
+            var respQuestionId = '' + respData.question_id;
+
             var respGr = new GlideRecord('x_2319667_online_0_response');
             respGr.initialize();
             respGr.setValue('attempt', attemptId);
-            respGr.setValue('question', respData.question_id);
-            respGr.setValue('selected_answers', (respData.selected_answers || []).join(','));
-            // Check correctness again
+            respGr.setValue('question', respQuestionId);
+
+            var selAnswers = [];
+            if (respData.selected_answers && respData.selected_answers.length) {
+                for (var n = 0; n < respData.selected_answers.length; n++) {
+                    selAnswers.push('' + respData.selected_answers[n]);
+                }
+            }
+            respGr.setValue('selected_answers', selAnswers.join(','));
+
+            // Check correctness
             var ca = [];
             var aGr = new GlideRecord('x_2319667_online_0_answer');
-            aGr.addQuery('question', respData.question_id);
-            aGr.addQuery('is_correct', true);
+            aGr.addQuery('question', respQuestionId);
+            aGr.addQuery('is_correct', '1');
             aGr.query();
-            while (aGr.next()) ca.push(aGr.getUniqueValue());
-            var sel = (respData.selected_answers || []).slice().sort();
+            while (aGr.next()) {
+                ca.push('' + aGr.getUniqueValue());
+            }
+            var selSorted = selAnswers.slice().sort();
             ca.sort();
-            respGr.setValue('is_correct', JSON.stringify(sel) === JSON.stringify(ca));
+
+            var respCorrect = false;
+            if (selSorted.length === ca.length && selSorted.length > 0) {
+                respCorrect = true;
+                for (var p = 0; p < selSorted.length; p++) {
+                    if (selSorted[p] !== ca[p]) {
+                        respCorrect = false;
+                        break;
+                    }
+                }
+            }
+            respGr.setValue('is_correct', respCorrect);
             respGr.insert();
         }
 
@@ -390,7 +435,7 @@
     if (data.examId) {
         var examGr = new GlideRecord('x_2319667_online_0_exam');
         if (examGr.get(data.examId)) {
-            data.examName = examGr.getValue('name');
+            data.examName = '' + examGr.getValue('name');
             data.duration = parseInt(examGr.getValue('duration'), 10) || 60;
             data.passingScore = parseInt(examGr.getValue('passing_score'), 10) || 70;
         }
@@ -401,21 +446,21 @@
         qGr.query();
         while (qGr.next()) {
             var question = {
-                sys_id: qGr.getUniqueValue(),
-                question_text: qGr.getValue('question_text'),
+                sys_id: '' + qGr.getUniqueValue(),
+                question_text: '' + qGr.getValue('question_text'),
                 order: parseInt(qGr.getValue('order'), 10),
                 points: parseInt(qGr.getValue('points'), 10),
                 answers: []
             };
             // Get answers for each question
             var aGr2 = new GlideRecord('x_2319667_online_0_answer');
-            aGr2.addQuery('question', qGr.getUniqueValue());
+            aGr2.addQuery('question', '' + qGr.getUniqueValue());
             aGr2.orderBy('order');
             aGr2.query();
             while (aGr2.next()) {
                 question.answers.push({
-                    sys_id: aGr2.getUniqueValue(),
-                    answer_text: aGr2.getValue('answer_text'),
+                    sys_id: '' + aGr2.getUniqueValue(),
+                    answer_text: '' + aGr2.getValue('answer_text'),
                     order: parseInt(aGr2.getValue('order'), 10)
                 });
             }
