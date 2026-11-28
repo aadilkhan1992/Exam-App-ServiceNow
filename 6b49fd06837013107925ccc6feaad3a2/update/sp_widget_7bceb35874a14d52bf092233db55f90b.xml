@@ -10,121 +10,319 @@
 };
 ]]></client_script>
         <controller_as>c</controller_as>
-        <css>.home-container {
-  max-width: 1100px;
+        <css>/* ── Home Widget — Premium Design ────────────────────────── */
+
+.home-container {
+  max-width: 1140px;
   margin: 0 auto;
-  padding: 20px;
+  padding: 0 20px 40px;
 }
 
+/* ── Hero Section ─────────────────────────────────────────── */
 .hero-section {
-  padding: 40px 20px;
-  margin-bottom: 30px;
-  background-color: $brand-primary;
+  position: relative;
+  padding: 60px 30px;
+  margin-bottom: 40px;
+  background: linear-gradient(135deg, $brand-primary 0%, darken($brand-primary, 12%) 50%, darken($brand-primary, 20%) 100%);
   color: #fff;
-  border-radius: 6px;
+  border-radius: 16px;
+  overflow: hidden;
+  text-align: center;
+}
+
+.hero-section::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: repeating-linear-gradient(
+    45deg,
+    transparent,
+    transparent 20px,
+    rgba(255, 255, 255, 0.03) 20px,
+    rgba(255, 255, 255, 0.03) 40px
+  );
+  animation: heroShimmer 20s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes heroShimmer {
+  0% { transform: translate(0, 0); }
+  100% { transform: translate(40px, 40px); }
+}
+
+.hero-section::after {
+  content: '';
+  position: absolute;
+  bottom: -60px;
+  right: -40px;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+  pointer-events: none;
 }
 
 .hero-title {
-  font-size: 32px;
-  font-weight: bold;
-  margin-bottom: 10px;
+  position: relative;
+  font-size: 36px;
+  font-weight: 700;
+  margin-bottom: 12px;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  letter-spacing: -0.5px;
 }
 
 .hero-subtitle {
-  font-size: 16px;
-  opacity: 0.9;
+  position: relative;
+  font-size: 17px;
+  opacity: 0.88;
+  max-width: 520px;
+  margin: 0 auto;
+  line-height: 1.6;
 }
 
+.hero-stats {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 30px;
+  margin-top: 28px;
+}
+
+.hero-stat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.15);
+  padding: 8px 18px;
+  border-radius: 20px;
+  font-size: 14px;
+  backdrop-filter: blur(4px);
+}
+
+.hero-stat i {
+  font-size: 16px;
+}
+
+/* ── Icon Cards ───────────────────────────────────────────── */
 .icon-links-section {
-  margin-bottom: 40px;
+  margin-bottom: 44px;
+}
+
+.section-heading {
+  font-size: 22px;
+  font-weight: 700;
+  color: $text-color;
+  margin-bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.section-heading::after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  background: linear-gradient(to right, $brand-primary, transparent);
+  border-radius: 2px;
 }
 
 .icon-card {
   text-align: center;
-  padding: 25px 15px;
+  padding: 28px 16px 22px;
   margin-bottom: 20px;
-  background-color: $body-bg;
-  border: 1px solid $panel-default-border;
-  border-radius: 6px;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 14px;
   cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 
 .icon-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  transform: translateY(-6px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.1);
+  border-color: rgba(0, 128, 163, 0.15);
 }
 
-.icon-card i {
-  color: $brand-primary;
-  margin-bottom: 12px;
+.icon-circle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  margin-bottom: 14px;
+  font-size: 24px;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
+
+.icon-circle.blue    { background: linear-gradient(135deg, #2196F3, #1565C0); }
+.icon-circle.green   { background: linear-gradient(135deg, #4CAF50, #2E7D32); }
+.icon-circle.orange  { background: linear-gradient(135deg, #FF9800, #E65100); }
+.icon-circle.purple  { background: linear-gradient(135deg, #9C27B0, #6A1B9A); }
+.icon-circle.teal    { background: linear-gradient(135deg, #009688, #00695C); }
+.icon-circle.gray    { background: linear-gradient(135deg, #607D8B, #37474F); }
 
 .icon-card h4 {
   color: $text-color;
   font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 4px;
+}
+
+.icon-card .icon-desc {
+  font-size: 12px;
+  color: $text-muted;
   margin: 0;
 }
 
+/* ── Exam Cards ───────────────────────────────────────────── */
 .exams-section {
   margin-bottom: 40px;
 }
 
-.section-title {
-  font-size: 24px;
-  color: $text-color;
-  margin-bottom: 20px;
-  padding-bottom: 10px;
-  border-bottom: 2px solid $brand-primary;
+.exam-card-wrapper {
+  margin-bottom: 24px;
 }
 
 .exam-card {
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-  margin-bottom: 20px;
+  position: relative;
+  border: none;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  border-left: 4px solid $brand-primary;
+  background: #fff;
 }
 
 .exam-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  transform: translateY(-4px);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+  border-left-width: 6px;
+}
+
+.exam-card .panel-body {
+  padding: 22px 20px;
+}
+
+.exam-badge {
+  position: absolute;
+  top: 14px;
+  right: -28px;
+  background: $brand-success;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 4px 32px;
+  transform: rotate(45deg);
 }
 
 .exam-name {
-  color: $brand-primary;
-  font-weight: bold;
-  margin-top: 0;
-  margin-bottom: 8px;
+  color: $text-color;
+  font-weight: 700;
+  font-size: 17px;
+  margin: 0 0 8px;
 }
 
 .exam-description {
-  color: $text-color;
+  color: $text-muted;
   font-size: 13px;
-  margin-bottom: 12px;
+  line-height: 1.5;
+  margin-bottom: 16px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
   min-height: 40px;
 }
 
 .exam-meta {
-  margin-bottom: 12px;
-  font-size: 13px;
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.meta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(0, 128, 163, 0.08);
+  color: $brand-primary;
+}
+
+.meta-pill i {
+  font-size: 11px;
+}
+
+.btn-start-exam {
+  display: block;
+  width: 100%;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 22px;
+  background: linear-gradient(135deg, $brand-primary, darken($brand-primary, 10%));
+  color: #fff;
+  font-weight: 600;
+  font-size: 14px;
+  letter-spacing: 0.3px;
+  transition: box-shadow 0.25s ease, transform 0.2s ease;
+  cursor: pointer;
+}
+
+.btn-start-exam:hover,
+.btn-start-exam:focus {
+  box-shadow: 0 4px 16px rgba(0, 128, 163, 0.35);
+  transform: translateY(-1px);
+  color: #fff;
+  text-decoration: none;
+}
+
+.no-exams-state {
+  padding: 50px 20px;
   color: $text-muted;
 }
 
-.exam-meta span {
-  margin-right: 15px;
+.no-exams-state i {
+  margin-bottom: 12px;
+  opacity: 0.5;
 }
 
-.exam-meta i {
-  margin-right: 4px;
-}
-
+/* ── Responsive ───────────────────────────────────────────── */
 @media (max-width: 768px) {
-  .hero-title {
-    font-size: 24px;
-  }
-
   .hero-section {
-    padding: 25px 15px;
+    padding: 36px 20px;
+    border-radius: 12px;
   }
-}</css>
+  .hero-title {
+    font-size: 26px;
+  }
+  .hero-stats {
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .icon-card {
+    padding: 20px 12px 16px;
+  }
+  .icon-circle {
+    width: 50px;
+    height: 50px;
+    font-size: 20px;
+  }
+}
+</css>
         <data_table>sp_instance</data_table>
         <demo_data/>
         <description/>
@@ -173,71 +371,84 @@
         <sys_updated_on>2026-11-28 06:14:33</sys_updated_on>
         <template><![CDATA[<div class="home-container">
   <!-- Hero Section -->
-  <div class="hero-section text-center">
+  <div class="hero-section">
     <h1 class="hero-title">{{c.data.portalTitle}}</h1>
-    <p class="hero-subtitle">Test your knowledge, track your progress, and achieve your goals.</p>
+    <p class="hero-subtitle">Test your knowledge, track your progress, and achieve your goals with our comprehensive exam platform.</p>
+    <div class="hero-stats">
+      <div class="hero-stat"><i class="fa fa-file-text"></i> Online Exams</div>
+      <div class="hero-stat"><i class="fa fa-clock-o"></i> Timed Tests</div>
+      <div class="hero-stat"><i class="fa fa-check-circle"></i> Instant Results</div>
+    </div>
   </div>
 
-  <!-- Icon Links Section -->
+  <!-- Quick Links -->
   <div class="icon-links-section">
+    <h2 class="section-heading">Quick Links</h2>
     <div class="row">
       <div class="col-sm-4 col-xs-6">
         <div class="icon-card">
-          <i class="fa fa-book fa-3x"></i>
+          <div class="icon-circle blue"><i class="fa fa-book"></i></div>
           <h4>Study Material</h4>
+          <p class="icon-desc">Review guides &amp; resources</p>
         </div>
       </div>
       <div class="col-sm-4 col-xs-6">
         <div class="icon-card">
-          <i class="fa fa-graduation-cap fa-3x"></i>
+          <div class="icon-circle green"><i class="fa fa-graduation-cap"></i></div>
           <h4>My Results</h4>
+          <p class="icon-desc">View past exam scores</p>
         </div>
       </div>
       <div class="col-sm-4 col-xs-6">
         <div class="icon-card">
-          <i class="fa fa-clock-o fa-3x"></i>
+          <div class="icon-circle orange"><i class="fa fa-clock-o"></i></div>
           <h4>Practice Tests</h4>
+          <p class="icon-desc">Prepare with mock exams</p>
         </div>
       </div>
       <div class="col-sm-4 col-xs-6">
         <div class="icon-card">
-          <i class="fa fa-users fa-3x"></i>
+          <div class="icon-circle purple"><i class="fa fa-users"></i></div>
           <h4>Discussion Forum</h4>
+          <p class="icon-desc">Connect with peers</p>
         </div>
       </div>
       <div class="col-sm-4 col-xs-6">
         <div class="icon-card">
-          <i class="fa fa-question-circle fa-3x"></i>
+          <div class="icon-circle teal"><i class="fa fa-question-circle"></i></div>
           <h4>Help &amp; Support</h4>
+          <p class="icon-desc">Get assistance anytime</p>
         </div>
       </div>
       <div class="col-sm-4 col-xs-6">
         <div class="icon-card">
-          <i class="fa fa-cog fa-3x"></i>
+          <div class="icon-circle gray"><i class="fa fa-cog"></i></div>
           <h4>Settings</h4>
+          <p class="icon-desc">Manage your preferences</p>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Available Exams Section -->
+  <!-- Available Exams -->
   <div class="exams-section">
-    <h2 class="section-title">Available Exams</h2>
-    <div class="text-center text-muted" ng-if="!c.data.exams.length">
-      <i class="fa fa-inbox fa-2x"></i>
+    <h2 class="section-heading">Available Exams</h2>
+    <div class="text-center no-exams-state" ng-if="!c.data.exams.length">
+      <i class="fa fa-inbox fa-3x"></i>
       <p>No exams available at this time.</p>
     </div>
     <div class="row">
-      <div class="col-sm-6 col-md-4" ng-repeat="exam in c.data.exams track by exam.sys_id">
+      <div class="col-sm-6 col-md-4 exam-card-wrapper" ng-repeat="exam in c.data.exams track by exam.sys_id">
         <div class="exam-card panel panel-default">
+          <span class="exam-badge">Available</span>
           <div class="panel-body">
             <h4 class="exam-name">{{exam.name}}</h4>
             <p class="exam-description">{{exam.description}}</p>
             <div class="exam-meta">
-              <span><i class="fa fa-clock-o"></i> {{exam.duration}} min</span>
-              <span><i class="fa fa-check-circle"></i> Pass: {{exam.passing_score}}%</span>
+              <span class="meta-pill"><i class="fa fa-clock-o"></i> {{exam.duration}} min</span>
+              <span class="meta-pill"><i class="fa fa-check-circle"></i> Pass: {{exam.passing_score}}%</span>
             </div>
-            <button type="button" class="btn btn-primary btn-block" ng-click="c.startExam(exam.sys_id)">
+            <button type="button" class="btn-start-exam" ng-click="c.startExam(exam.sys_id)">
               <i class="fa fa-play"></i> Start Exam
             </button>
           </div>

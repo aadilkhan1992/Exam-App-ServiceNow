@@ -115,160 +115,189 @@
 };
 ]]></client_script>
         <controller_as>c</controller_as>
-        <css>.exam-container {
-  max-width: 900px;
+        <css>/* ── Exam Widget — Premium Design ────────────────────────── */
+
+.exam-container {
+  max-width: 860px;
   margin: 0 auto;
   padding: 20px;
 }
 
-.no-exam {
-  padding: 60px 20px;
+/* ── No Exam / Error State ────────────────────────────────── */
+.no-exam-card {
+  padding: 60px 30px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+  text-align: center;
 }
 
-.exam-intro .exam-icon {
-  color: $brand-primary;
+.no-exam-card .warning-icon {
+  display: inline-flex;
+  width: 80px;
+  height: 80px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(255, 152, 0, 0.1);
+  color: $brand-warning;
+  font-size: 36px;
   margin-bottom: 20px;
 }
 
-.exam-intro .exam-info {
-  margin: 20px 0;
+.no-exam-card h3 {
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.no-exam-card p {
+  color: $text-muted;
+  margin-bottom: 24px;
+}
+
+/* ── Intro Screen ─────────────────────────────────────────── */
+.intro-card {
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.07);
+  padding: 50px 40px;
+  text-align: center;
+  border: none;
+}
+
+.intro-icon {
+  display: inline-flex;
+  width: 90px;
+  height: 90px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: linear-gradient(135deg, $brand-primary, darken($brand-primary, 15%));
+  color: #fff;
+  font-size: 40px;
+  margin-bottom: 24px;
+  animation: introIconPulse 2.5s ease-in-out infinite;
+  box-shadow: 0 6px 24px rgba(0, 128, 163, 0.3);
+}
+
+@keyframes introIconPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 6px 24px rgba(0, 128, 163, 0.3); }
+  50% { transform: scale(1.06); box-shadow: 0 8px 32px rgba(0, 128, 163, 0.45); }
+}
+
+.intro-card h2 {
+  font-weight: 700;
+  color: $text-color;
+  margin-bottom: 24px;
+}
+
+.intro-stats {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 28px;
+  flex-wrap: wrap;
+}
+
+.stat-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.stat-badge.time {
+  background: rgba(0, 128, 163, 0.08);
+  color: $brand-primary;
+}
+.stat-badge.questions {
+  background: rgba(76, 175, 80, 0.08);
+  color: $brand-success;
+}
+.stat-badge.pass {
+  background: rgba(255, 152, 0, 0.08);
+  color: $brand-warning;
+}
+
+.stat-badge i {
   font-size: 16px;
 }
 
-.exam-intro .exam-info p {
-  margin: 8px 0;
+.intro-notice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: 10px;
+  background: rgba(0, 128, 163, 0.06);
+  color: $brand-primary;
+  font-size: 13px;
+  margin-bottom: 28px;
+  border: 1px solid rgba(0, 128, 163, 0.12);
 }
 
-.timer-bar {
-  padding: 12px 0;
-  margin-bottom: 20px;
-  border-radius: 4px;
+.btn-start {
+  display: inline-block;
+  padding: 14px 48px;
+  border: none;
+  border-radius: 28px;
+  background: linear-gradient(135deg, $brand-primary, darken($brand-primary, 12%));
   color: #fff;
-  font-weight: bold;
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.5px;
+  transition: box-shadow 0.25s ease, transform 0.2s ease;
+  cursor: pointer;
+}
+
+.btn-start:hover {
+  box-shadow: 0 6px 24px rgba(0, 128, 163, 0.4);
+  transform: translateY(-2px);
+  color: #fff;
+}
+
+/* ── Timer Bar ────────────────────────────────────────────── */
+.timer-bar {
+  padding: 14px 20px;
+  margin-bottom: 24px;
+  border-radius: 12px;
+  color: #fff;
+  font-weight: 600;
   position: sticky;
   top: 0;
   z-index: 100;
+  transition: background 0.5s ease, box-shadow 0.5s ease;
 }
 
 .timer-normal {
-  background-color: $brand-primary;
+  background: linear-gradient(135deg, $brand-primary, darken($brand-primary, 8%));
+  box-shadow: 0 4px 16px rgba(0, 128, 163, 0.25);
 }
 
 .timer-warning {
-  background-color: $brand-warning;
-  color: $text-color;
+  background: linear-gradient(135deg, $brand-warning, darken($brand-warning, 10%));
+  box-shadow: 0 4px 16px rgba(255, 152, 0, 0.3);
+  color: #fff;
 }
 
 .timer-danger {
-  background-color: $brand-danger;
+  background: linear-gradient(135deg, $brand-danger, darken($brand-danger, 10%));
+  box-shadow: 0 4px 16px rgba(244, 67, 54, 0.3);
+  animation: dangerPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes dangerPulse {
+  0%, 100% { box-shadow: 0 4px 16px rgba(244, 67, 54, 0.3); }
+  50% { box-shadow: 0 4px 24px rgba(244, 67, 54, 0.5); }
 }
 
 .timer-display {
-  font-size: 20px;
-  letter-spacing: 2px;
-}
-
-.question-card {
-  margin-bottom: 20px;
-}
-
-.question-card .panel-heading {
-  padding: 15px 20px;
-}
-
-.question-card .panel-title {
-  font-size: 18px;
-  line-height: 1.5;
-}
-
-.question-number {
-  font-weight: bold;
-  color: $brand-primary;
-  margin-right: 8px;
-}
-
-.answer-options {
-  margin-top: 15px;
-}
-
-.answer-option {
-  padding: 12px 15px;
-  margin-bottom: 8px;
-  border: 2px solid $panel-default-border;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.answer-option:hover {
-  border-color: $brand-primary;
-  background-color: $body-bg;
-}
-
-.answer-option.selected {
-  border-color: $brand-primary;
-  background-color: rgba(0, 128, 163, 0.08);
-}
-
-.answer-label {
-  display: flex;
-  align-items: center;
-  margin: 0;
-  cursor: pointer;
-  font-weight: normal;
-  width: 100%;
-}
-
-.answer-label input[type="checkbox"] {
-  margin-right: 12px;
-  min-width: 18px;
-  min-height: 18px;
-}
-
-.answer-text {
-  font-size: 15px;
-}
-
-.nav-buttons {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 20px;
-  padding: 15px 0;
-}
-
-.exam-results .score-circle {
-  width: 150px;
-  height: 150px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 20px auto;
-  border: 6px solid;
-}
-
-.score-circle.passed {
-  border-color: $brand-success;
-  color: $brand-success;
-}
-
-.score-circle.failed {
-  border-color: $brand-danger;
-  color: $brand-danger;
-}
-
-.score-value {
-  font-size: 36px;
-  font-weight: bold;
-}
-
-.result-details {
-  margin: 20px 0;
-  font-size: 16px;
-}
-
-.result-details p {
-  margin: 8px 0;
+  font-size: 22px;
+  letter-spacing: 3px;
+  font-weight: 700;
 }
 
 .exam-title {
@@ -281,14 +310,403 @@
   opacity: 0.9;
 }
 
+/* ── Question Card ────────────────────────────────────────── */
+.question-card {
+  border: none;
+  border-radius: 14px;
+  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.06);
+  overflow: hidden;
+  margin-bottom: 20px;
+  background: #fff;
+}
+
+.question-card .panel-heading {
+  padding: 20px 24px;
+  background: rgba(0, 128, 163, 0.03);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+  border-left: 4px solid $brand-primary;
+}
+
+.question-card .panel-title {
+  font-size: 17px;
+  line-height: 1.6;
+  font-weight: 600;
+  color: $text-color;
+}
+
+.question-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: $brand-primary;
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  margin-right: 10px;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+.question-card .panel-body {
+  padding: 20px 24px;
+}
+
+.select-hint {
+  font-size: 13px;
+  color: $text-muted;
+  margin-bottom: 16px;
+}
+
+.select-hint i {
+  margin-right: 4px;
+}
+
+/* ── Answer Options ───────────────────────────────────────── */
+.answer-options {
+  margin-top: 8px;
+  counter-reset: answer-counter;
+}
+
+.answer-option {
+  display: flex;
+  align-items: center;
+  padding: 16px 20px;
+  margin-bottom: 10px;
+  border: 2px solid rgba(0, 0, 0, 0.08);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  counter-increment: answer-counter;
+  background: #fff;
+}
+
+.answer-option::before {
+  content: counter(answer-counter, upper-alpha);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.04);
+  color: $text-muted;
+  font-weight: 700;
+  font-size: 14px;
+  margin-right: 14px;
+  transition: all 0.2s ease;
+}
+
+.answer-option:hover {
+  border-color: rgba(0, 128, 163, 0.3);
+  background: rgba(0, 128, 163, 0.02);
+}
+
+.answer-option:hover::before {
+  background: rgba(0, 128, 163, 0.1);
+  color: $brand-primary;
+}
+
+.answer-option.selected {
+  border-color: $brand-primary;
+  background: rgba(0, 128, 163, 0.04);
+  box-shadow: 0 0 0 1px rgba(0, 128, 163, 0.15);
+}
+
+.answer-option.selected::before {
+  background: $brand-primary;
+  color: #fff;
+}
+
+.answer-label {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  cursor: pointer;
+  font-weight: normal;
+  width: 100%;
+  gap: 12px;
+}
+
+/* Custom checkbox */
+.answer-label input[type="checkbox"] {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  border: 2px solid rgba(0, 0, 0, 0.2);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  position: relative;
+  margin: 0;
+}
+
+.answer-label input[type="checkbox"]:checked {
+  background: $brand-primary;
+  border-color: $brand-primary;
+}
+
+.answer-label input[type="checkbox"]:checked::after {
+  content: '\f00c';
+  font-family: FontAwesome;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: #fff;
+  font-size: 12px;
+}
+
+.answer-text {
+  font-size: 15px;
+  color: $text-color;
+  line-height: 1.4;
+}
+
+/* ── Navigation Buttons ───────────────────────────────────── */
+.nav-buttons {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 24px;
+  padding: 8px 0;
+}
+
+.btn-nav-prev,
+.btn-nav-next,
+.btn-nav-submit {
+  padding: 11px 28px;
+  border-radius: 24px;
+  font-weight: 600;
+  font-size: 14px;
+  transition: all 0.25s ease;
+  cursor: pointer;
+  border: none;
+}
+
+.btn-nav-prev {
+  background: transparent;
+  border: 2px solid rgba(0, 0, 0, 0.12);
+  color: $text-color;
+}
+
+.btn-nav-prev:hover {
+  border-color: $brand-primary;
+  color: $brand-primary;
+  background: rgba(0, 128, 163, 0.04);
+}
+
+.btn-nav-prev:disabled,
+.btn-nav-prev[disabled] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.btn-nav-next {
+  background: linear-gradient(135deg, $brand-primary, darken($brand-primary, 8%));
+  color: #fff;
+}
+
+.btn-nav-next:hover {
+  box-shadow: 0 4px 16px rgba(0, 128, 163, 0.3);
+  transform: translateY(-1px);
+  color: #fff;
+}
+
+.btn-nav-submit {
+  padding: 12px 36px;
+  background: linear-gradient(135deg, $brand-success, darken($brand-success, 10%));
+  color: #fff;
+  font-size: 15px;
+}
+
+.btn-nav-submit:hover {
+  box-shadow: 0 4px 20px rgba(76, 175, 80, 0.35);
+  transform: translateY(-1px);
+  color: #fff;
+}
+
+.btn-nav-submit:disabled,
+.btn-nav-submit[disabled] {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+/* ── Results Screen ───────────────────────────────────────── */
+.results-card {
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.07);
+  padding: 50px 40px;
+  text-align: center;
+  border: none;
+}
+
+.result-icon-wrap {
+  margin-bottom: 16px;
+}
+
+.result-icon-wrap i {
+  font-size: 56px;
+}
+
+.result-passed .result-icon-wrap i {
+  color: $brand-success;
+  animation: passedBounce 0.6s ease;
+}
+
+@keyframes passedBounce {
+  0% { transform: scale(0); }
+  60% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+
+.result-failed .result-icon-wrap i {
+  color: $brand-danger;
+}
+
+.results-card h2 {
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.score-ring {
+  position: relative;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 28px auto;
+}
+
+.score-ring.passed {
+  background: linear-gradient(135deg, rgba(76, 175, 80, 0.08), rgba(76, 175, 80, 0.15));
+  border: 5px solid $brand-success;
+  box-shadow: 0 0 0 8px rgba(76, 175, 80, 0.1), 0 8px 32px rgba(76, 175, 80, 0.15);
+  animation: scoreGlow 2s ease-in-out infinite;
+}
+
+.score-ring.failed {
+  background: linear-gradient(135deg, rgba(244, 67, 54, 0.08), rgba(244, 67, 54, 0.15));
+  border: 5px solid $brand-danger;
+  box-shadow: 0 0 0 8px rgba(244, 67, 54, 0.1);
+}
+
+@keyframes scoreGlow {
+  0%, 100% { box-shadow: 0 0 0 8px rgba(76, 175, 80, 0.1), 0 8px 32px rgba(76, 175, 80, 0.15); }
+  50% { box-shadow: 0 0 0 14px rgba(76, 175, 80, 0.06), 0 8px 40px rgba(76, 175, 80, 0.25); }
+}
+
+.score-value {
+  font-size: 42px;
+  font-weight: 800;
+}
+
+.score-ring.passed .score-value { color: $brand-success; }
+.score-ring.failed .score-value { color: $brand-danger; }
+
+.result-stats {
+  display: flex;
+  justify-content: center;
+  gap: 32px;
+  margin: 24px 0 32px;
+  flex-wrap: wrap;
+}
+
+.result-stat {
+  text-align: center;
+}
+
+.result-stat-value {
+  display: block;
+  font-size: 24px;
+  font-weight: 700;
+  color: $text-color;
+}
+
+.result-stat-label {
+  font-size: 13px;
+  color: $text-muted;
+}
+
+.btn-home {
+  display: inline-block;
+  padding: 13px 40px;
+  border: none;
+  border-radius: 26px;
+  background: linear-gradient(135deg, $brand-primary, darken($brand-primary, 10%));
+  color: #fff;
+  font-weight: 600;
+  font-size: 15px;
+  transition: box-shadow 0.25s ease, transform 0.2s ease;
+  cursor: pointer;
+}
+
+.btn-home:hover {
+  box-shadow: 0 6px 20px rgba(0, 128, 163, 0.35);
+  transform: translateY(-2px);
+  color: #fff;
+  text-decoration: none;
+}
+
+/* ── Responsive ───────────────────────────────────────────── */
 @media (max-width: 768px) {
-  .timer-display {
-    font-size: 16px;
+  .exam-container {
+    padding: 12px;
   }
-  .exam-title, .question-counter {
+  .intro-card,
+  .results-card {
+    padding: 30px 20px;
+  }
+  .intro-stats {
+    flex-direction: column;
+    align-items: center;
+  }
+  .timer-display {
+    font-size: 18px;
+  }
+  .exam-title,
+  .question-counter {
     font-size: 12px;
   }
-}</css>
+  .question-card .panel-heading {
+    padding: 16px 18px;
+  }
+  .question-card .panel-body {
+    padding: 16px 18px;
+  }
+  .answer-option {
+    padding: 12px 14px;
+  }
+  .nav-buttons {
+    gap: 10px;
+  }
+  .btn-nav-prev,
+  .btn-nav-next,
+  .btn-nav-submit {
+    padding: 10px 20px;
+    font-size: 13px;
+  }
+  .result-stats {
+    gap: 20px;
+  }
+  .score-ring {
+    width: 130px;
+    height: 130px;
+  }
+  .score-value {
+    font-size: 34px;
+  }
+}
+</css>
         <data_table>sp_instance</data_table>
         <demo_data/>
         <description/>
@@ -485,30 +903,36 @@
         <sys_updated_on>2026-11-28 06:14:33</sys_updated_on>
         <template><![CDATA[<div class="exam-container">
   <!-- No exam selected -->
-  <div ng-if="!c.data.examId" class="text-center no-exam">
-    <i class="fa fa-exclamation-triangle fa-3x text-warning"></i>
+  <div ng-if="!c.data.examId" class="no-exam-card">
+    <div class="warning-icon"><i class="fa fa-exclamation-triangle"></i></div>
     <h3>No Exam Selected</h3>
     <p>Please go back to the home page and select an exam.</p>
-    <button type="button" class="btn btn-primary" ng-click="c.goHome()">
+    <button type="button" class="btn-start" ng-click="c.goHome()">
       <i class="fa fa-home"></i> Go to Home
     </button>
   </div>
 
   <!-- Exam not started -->
-  <div ng-if="c.data.examId && !c.examStarted && !c.examSubmitted" class="exam-intro text-center">
-    <div class="panel panel-default">
-      <div class="panel-body">
-        <i class="fa fa-file-text-o fa-4x exam-icon"></i>
-        <h2 ng-bind="c.data.examName"></h2>
-        <div class="exam-info">
-          <p><i class="fa fa-clock-o"></i> Duration: <strong ng-bind="c.data.duration + ' minutes'"></strong></p>
-          <p><i class="fa fa-list-ol"></i> Questions: <strong ng-bind="c.data.totalQuestions"></strong></p>
-          <p><i class="fa fa-check-circle"></i> Passing Score: <strong ng-bind="c.data.passingScore + '%'"></strong></p>
-        </div>
-        <div class="alert alert-info">
-          <i class="fa fa-info-circle"></i> Each question may have one or more correct answers. Select all that apply.
-        </div>
-        <button type="button" class="btn btn-primary btn-lg" ng-click="c.startExam()">
+  <div ng-if="c.data.examId && !c.examStarted && !c.examSubmitted" class="exam-intro">
+    <div class="intro-card">
+      <div class="intro-icon"><i class="fa fa-file-text-o"></i></div>
+      <h2 ng-bind="c.data.examName"></h2>
+      <div class="intro-stats">
+        <span class="stat-badge time">
+          <i class="fa fa-clock-o"></i> <span ng-bind="c.data.duration + ' minutes'"></span>
+        </span>
+        <span class="stat-badge questions">
+          <i class="fa fa-list-ol"></i> <span ng-bind="c.data.totalQuestions + ' questions'"></span>
+        </span>
+        <span class="stat-badge pass">
+          <i class="fa fa-check-circle"></i> Pass: <span ng-bind="c.data.passingScore + '%'"></span>
+        </span>
+      </div>
+      <div class="intro-notice">
+        <i class="fa fa-info-circle"></i> Each question may have one or more correct answers. Select all that apply.
+      </div>
+      <div>
+        <button type="button" class="btn-start" ng-click="c.startExam()">
           <i class="fa fa-play"></i> Start Exam
         </button>
       </div>
@@ -542,12 +966,12 @@
     <div class="question-card panel panel-default" ng-if="c.currentQuestion">
       <div class="panel-heading">
         <h4 class="panel-title">
-          <span class="question-number">Q<span ng-bind="c.currentIndex + 1"></span>.</span>
+          <span class="question-number">Q<span ng-bind="c.currentIndex + 1"></span></span>
           <span ng-bind="c.currentQuestion.question_text"></span>
         </h4>
       </div>
       <div class="panel-body">
-        <p class="text-muted"><i class="fa fa-info-circle"></i> Select all correct answers</p>
+        <p class="select-hint"><i class="fa fa-info-circle"></i> Select all correct answers</p>
         <div class="answer-options">
           <div class="answer-option"
                ng-repeat="answer in c.currentQuestion.answers track by answer.sys_id"
@@ -566,13 +990,13 @@
 
     <!-- Navigation buttons -->
     <div class="nav-buttons">
-      <button type="button" class="btn btn-default" ng-click="c.prevQuestion()" ng-disabled="c.currentIndex === 0">
+      <button type="button" class="btn-nav-prev" ng-click="c.prevQuestion()" ng-disabled="c.currentIndex === 0">
         <i class="fa fa-chevron-left"></i> Previous
       </button>
-      <button type="button" class="btn btn-default" ng-click="c.nextQuestion()" ng-if="!c.isLastQuestion()">
+      <button type="button" class="btn-nav-next" ng-click="c.nextQuestion()" ng-if="!c.isLastQuestion()">
         Next <i class="fa fa-chevron-right"></i>
       </button>
-      <button type="button" class="btn btn-success" ng-click="c.submitExam()" ng-if="c.isLastQuestion()" ng-disabled="c.submitting">
+      <button type="button" class="btn-nav-submit" ng-click="c.submitExam()" ng-if="c.isLastQuestion()" ng-disabled="c.submitting">
         <span ng-if="!c.submitting"><i class="fa fa-check"></i> Submit Exam</span>
         <span ng-if="c.submitting"><i class="fa fa-spinner fa-spin"></i> Submitting...</span>
       </button>
@@ -580,30 +1004,36 @@
   </div>
 
   <!-- Results -->
-  <div ng-if="c.examSubmitted" class="exam-results text-center">
-    <div class="panel panel-default">
-      <div class="panel-body">
-        <div ng-if="c.data.submitResult.passed" class="result-passed">
-          <i class="fa fa-trophy fa-4x text-success"></i>
-          <h2 class="text-success">Congratulations! You Passed!</h2>
-        </div>
-        <div ng-if="!c.data.submitResult.passed" class="result-failed">
-          <i class="fa fa-times-circle fa-4x text-danger"></i>
-          <h2 class="text-danger">Sorry, You Did Not Pass</h2>
-        </div>
-        <div class="score-display">
-          <div class="score-circle" ng-class="{'passed': c.data.submitResult.passed, 'failed': !c.data.submitResult.passed}">
-            <span class="score-value" ng-bind="c.data.submitResult.score + '%'"></span>
-          </div>
-        </div>
-        <div class="result-details">
-          <p>Correct Answers: <strong ng-bind="c.data.submitResult.totalCorrect"></strong> out of <strong ng-bind="c.data.submitResult.totalQuestions"></strong></p>
-          <p>Passing Score: <strong ng-bind="c.data.passingScore + '%'"></strong></p>
-        </div>
-        <button type="button" class="btn btn-primary btn-lg" ng-click="c.goHome()">
-          <i class="fa fa-home"></i> Back to Home
-        </button>
+  <div ng-if="c.examSubmitted" class="exam-results">
+    <div class="results-card">
+      <div ng-if="c.data.submitResult.passed" class="result-passed">
+        <div class="result-icon-wrap"><i class="fa fa-trophy"></i></div>
+        <h2 class="text-success">Congratulations! You Passed!</h2>
       </div>
+      <div ng-if="!c.data.submitResult.passed" class="result-failed">
+        <div class="result-icon-wrap"><i class="fa fa-times-circle"></i></div>
+        <h2 class="text-danger">Sorry, You Did Not Pass</h2>
+      </div>
+      <div class="score-ring" ng-class="{'passed': c.data.submitResult.passed, 'failed': !c.data.submitResult.passed}">
+        <span class="score-value" ng-bind="c.data.submitResult.score + '%'"></span>
+      </div>
+      <div class="result-stats">
+        <div class="result-stat">
+          <span class="result-stat-value" ng-bind="c.data.submitResult.totalCorrect"></span>
+          <span class="result-stat-label">Correct</span>
+        </div>
+        <div class="result-stat">
+          <span class="result-stat-value" ng-bind="c.data.submitResult.totalQuestions"></span>
+          <span class="result-stat-label">Total Questions</span>
+        </div>
+        <div class="result-stat">
+          <span class="result-stat-value" ng-bind="c.data.passingScore + '%'"></span>
+          <span class="result-stat-label">Passing Score</span>
+        </div>
+      </div>
+      <button type="button" class="btn-home" ng-click="c.goHome()">
+        <i class="fa fa-home"></i> Back to Home
+      </button>
     </div>
   </div>
 </div>
