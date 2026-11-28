@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sp_widget">
+    <sp_widget action="INSERT_OR_UPDATE">
+        <category>custom</category>
+        <client_script><![CDATA[api.controller = function() {
+    var c = this;
+
+    c.startExam = function(examId) {
+        window.location.href = '?id=x_2319667_online_0_exam&exam_id=' + examId;
+    };
+};
+]]></client_script>
+        <controller_as>c</controller_as>
+        <css>.home-container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.hero-section {
+  padding: 40px 20px;
+  margin-bottom: 30px;
+  background-color: $brand-primary;
+  color: #fff;
+  border-radius: 6px;
+}
+
+.hero-title {
+  font-size: 32px;
+  font-weight: bold;
+  margin-bottom: 10px;
+}
+
+.hero-subtitle {
+  font-size: 16px;
+  opacity: 0.9;
+}
+
+.icon-links-section {
+  margin-bottom: 40px;
+}
+
+.icon-card {
+  text-align: center;
+  padding: 25px 15px;
+  margin-bottom: 20px;
+  background-color: $body-bg;
+  border: 1px solid $panel-default-border;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.icon-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.icon-card i {
+  color: $brand-primary;
+  margin-bottom: 12px;
+}
+
+.icon-card h4 {
+  color: $text-color;
+  font-size: 14px;
+  margin: 0;
+}
+
+.exams-section {
+  margin-bottom: 40px;
+}
+
+.section-title {
+  font-size: 24px;
+  color: $text-color;
+  margin-bottom: 20px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid $brand-primary;
+}
+
+.exam-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  margin-bottom: 20px;
+}
+
+.exam-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.exam-name {
+  color: $brand-primary;
+  font-weight: bold;
+  margin-top: 0;
+  margin-bottom: 8px;
+}
+
+.exam-description {
+  color: $text-color;
+  font-size: 13px;
+  margin-bottom: 12px;
+  min-height: 40px;
+}
+
+.exam-meta {
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: $text-muted;
+}
+
+.exam-meta span {
+  margin-right: 15px;
+}
+
+.exam-meta i {
+  margin-right: 4px;
+}
+
+@media (max-width: 768px) {
+  .hero-title {
+    font-size: 24px;
+  }
+
+  .hero-section {
+    padding: 25px 15px;
+  }
+}</css>
+        <data_table>sp_instance</data_table>
+        <demo_data/>
+        <description/>
+        <docs/>
+        <field_list/>
+        <has_preview>false</has_preview>
+        <id>x_2319667_online_0_home_widget</id>
+        <internal>false</internal>
+        <link><![CDATA[function link(scope, element, attrs, controller) {
+}]]></link>
+        <name>Home Widget</name>
+        <option_schema/>
+        <public>true</public>
+        <roles/>
+        <script><![CDATA[(function() {
+    data.exams = [];
+    data.portalTitle = 'Online Exam Portal';
+
+    var gr = new GlideRecord('x_2319667_online_0_exam');
+    gr.addQuery('active', true);
+    gr.setLimit(20);
+    gr.query();
+    while (gr.next()) {
+        data.exams.push({
+            sys_id: gr.getUniqueValue(),
+            name: gr.getValue('name'),
+            description: gr.getValue('description'),
+            duration: gr.getValue('duration'),
+            passing_score: gr.getValue('passing_score')
+        });
+    }
+})();
+]]></script>
+        <servicenow>false</servicenow>
+        <sys_class_name>sp_widget</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-11-28 06:14:33</sys_created_on>
+        <sys_id>7bceb35874a14d52bf092233db55f90b</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>Home Widget</sys_name>
+        <sys_package display_value="Online Exam Portal" source="x_2319667_online_0">6b49fd06837013107925ccc6feaad3a2</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Online Exam Portal">6b49fd06837013107925ccc6feaad3a2</sys_scope>
+        <sys_update_name>sp_widget_7bceb35874a14d52bf092233db55f90b</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-11-28 06:14:33</sys_updated_on>
+        <template><![CDATA[<div class="home-container">
+  <!-- Hero Section -->
+  <div class="hero-section text-center">
+    <h1 class="hero-title">{{c.data.portalTitle}}</h1>
+    <p class="hero-subtitle">Test your knowledge, track your progress, and achieve your goals.</p>
+  </div>
+
+  <!-- Icon Links Section -->
+  <div class="icon-links-section">
+    <div class="row">
+      <div class="col-sm-4 col-xs-6">
+        <div class="icon-card">
+          <i class="fa fa-book fa-3x"></i>
+          <h4>Study Material</h4>
+        </div>
+      </div>
+      <div class="col-sm-4 col-xs-6">
+        <div class="icon-card">
+          <i class="fa fa-graduation-cap fa-3x"></i>
+          <h4>My Results</h4>
+        </div>
+      </div>
+      <div class="col-sm-4 col-xs-6">
+        <div class="icon-card">
+          <i class="fa fa-clock-o fa-3x"></i>
+          <h4>Practice Tests</h4>
+        </div>
+      </div>
+      <div class="col-sm-4 col-xs-6">
+        <div class="icon-card">
+          <i class="fa fa-users fa-3x"></i>
+          <h4>Discussion Forum</h4>
+        </div>
+      </div>
+      <div class="col-sm-4 col-xs-6">
+        <div class="icon-card">
+          <i class="fa fa-question-circle fa-3x"></i>
+          <h4>Help &amp; Support</h4>
+        </div>
+      </div>
+      <div class="col-sm-4 col-xs-6">
+        <div class="icon-card">
+          <i class="fa fa-cog fa-3x"></i>
+          <h4>Settings</h4>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Available Exams Section -->
+  <div class="exams-section">
+    <h2 class="section-title">Available Exams</h2>
+    <div class="text-center text-muted" ng-if="!c.data.exams.length">
+      <i class="fa fa-inbox fa-2x"></i>
+      <p>No exams available at this time.</p>
+    </div>
+    <div class="row">
+      <div class="col-sm-6 col-md-4" ng-repeat="exam in c.data.exams track by exam.sys_id">
+        <div class="exam-card panel panel-default">
+          <div class="panel-body">
+            <h4 class="exam-name">{{exam.name}}</h4>
+            <p class="exam-description">{{exam.description}}</p>
+            <div class="exam-meta">
+              <span><i class="fa fa-clock-o"></i> {{exam.duration}} min</span>
+              <span><i class="fa fa-check-circle"></i> Pass: {{exam.passing_score}}%</span>
+            </div>
+            <button type="button" class="btn btn-primary btn-block" ng-click="c.startExam(exam.sys_id)">
+              <i class="fa fa-play"></i> Start Exam
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+]]></template>
+    </sp_widget>
+</record_update>

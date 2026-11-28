@@ -1,0 +1,567 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sp_widget">
+    <sp_widget action="INSERT_OR_UPDATE">
+        <category>custom</category>
+        <client_script><![CDATA[api.controller = function($interval) {
+    var c = this;
+    c.currentIndex = 0;
+    c.currentQuestion = null;
+    c.responses = {};
+    c.examStarted = false;
+    c.examSubmitted = false;
+    c.submitting = false;
+    c.timerDisplay = '';
+    c.remainingSeconds = 0;
+    var timerInterval = null;
+
+    c.setCurrentQuestion = function() {
+        if (c.data.questions && c.data.questions.length > 0) {
+            c.currentQuestion = c.data.questions[c.currentIndex];
+        } else {
+            c.currentQuestion = null;
+        }
+    };
+
+    c.startExam = function() {
+        c.examStarted = true;
+        c.startTime = new Date().toISOString();
+        c.remainingSeconds = (c.data.duration || 60) * 60;
+        c.setCurrentQuestion();
+        c.updateTimerDisplay();
+        timerInterval = $interval(function() {
+            c.remainingSeconds--;
+            c.updateTimerDisplay();
+            if (c.remainingSeconds <= 0) {
+                $interval.cancel(timerInterval);
+                c.submitExam();
+            }
+        }, 1000);
+    };
+
+    c.updateTimerDisplay = function() {
+        var mins = Math.floor(c.remainingSeconds / 60);
+        var secs = c.remainingSeconds % 60;
+        c.timerDisplay = (mins < 10 ? '0' : '') + mins + ':' + (secs < 10 ? '0' : '') + secs;
+    };
+
+    c.toggleAnswer = function(questionId, answerId) {
+        if (!c.responses[questionId]) {
+            c.responses[questionId] = [];
+        }
+        var idx = c.responses[questionId].indexOf(answerId);
+        if (idx > -1) {
+            c.responses[questionId].splice(idx, 1);
+        } else {
+            c.responses[questionId].push(answerId);
+        }
+    };
+
+    c.isSelected = function(questionId, answerId) {
+        return c.responses[questionId] && c.responses[questionId].indexOf(answerId) > -1;
+    };
+
+    c.nextQuestion = function() {
+        if (c.currentIndex < c.data.questions.length - 1) {
+            c.currentIndex++;
+            c.setCurrentQuestion();
+        }
+    };
+
+    c.prevQuestion = function() {
+        if (c.currentIndex > 0) {
+            c.currentIndex--;
+            c.setCurrentQuestion();
+        }
+    };
+
+    c.isLastQuestion = function() {
+        return c.currentIndex === c.data.questions.length - 1;
+    };
+
+    c.submitExam = function() {
+        if (c.submitting) return;
+        c.submitting = true;
+        if (timerInterval) $interval.cancel(timerInterval);
+
+        var responseList = [];
+        for (var i = 0; i < c.data.questions.length; i++) {
+            var q = c.data.questions[i];
+            responseList.push({
+                question_id: q.sys_id,
+                selected_answers: c.responses[q.sys_id] || []
+            });
+        }
+
+        c.data.action = 'submit_exam';
+        c.data.exam_id = c.data.examId;
+        c.data.start_time = c.startTime;
+        c.data.responses = responseList;
+
+        c.server.update().then(function() {
+            c.submitting = false;
+            c.examSubmitted = true;
+            c.data.action = null;
+        });
+    };
+
+    c.getTimerClass = function() {
+        if (c.remainingSeconds <= 300) return 'timer-danger';
+        if (c.remainingSeconds <= 600) return 'timer-warning';
+        return 'timer-normal';
+    };
+
+    c.goHome = function() {
+        window.location.href = '?id=x_2319667_online_0_home';
+    };
+};
+]]></client_script>
+        <controller_as>c</controller_as>
+        <css>.exam-container {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.no-exam {
+  padding: 60px 20px;
+}
+
+.exam-intro .exam-icon {
+  color: $brand-primary;
+  margin-bottom: 20px;
+}
+
+.exam-intro .exam-info {
+  margin: 20px 0;
+  font-size: 16px;
+}
+
+.exam-intro .exam-info p {
+  margin: 8px 0;
+}
+
+.timer-bar {
+  padding: 12px 0;
+  margin-bottom: 20px;
+  border-radius: 4px;
+  color: #fff;
+  font-weight: bold;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.timer-normal {
+  background-color: $brand-primary;
+}
+
+.timer-warning {
+  background-color: $brand-warning;
+  color: $text-color;
+}
+
+.timer-danger {
+  background-color: $brand-danger;
+}
+
+.timer-display {
+  font-size: 20px;
+  letter-spacing: 2px;
+}
+
+.question-card {
+  margin-bottom: 20px;
+}
+
+.question-card .panel-heading {
+  padding: 15px 20px;
+}
+
+.question-card .panel-title {
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+.question-number {
+  font-weight: bold;
+  color: $brand-primary;
+  margin-right: 8px;
+}
+
+.answer-options {
+  margin-top: 15px;
+}
+
+.answer-option {
+  padding: 12px 15px;
+  margin-bottom: 8px;
+  border: 2px solid $panel-default-border;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.answer-option:hover {
+  border-color: $brand-primary;
+  background-color: $body-bg;
+}
+
+.answer-option.selected {
+  border-color: $brand-primary;
+  background-color: rgba(0, 128, 163, 0.08);
+}
+
+.answer-label {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  cursor: pointer;
+  font-weight: normal;
+  width: 100%;
+}
+
+.answer-label input[type="checkbox"] {
+  margin-right: 12px;
+  min-width: 18px;
+  min-height: 18px;
+}
+
+.answer-text {
+  font-size: 15px;
+}
+
+.nav-buttons {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 20px;
+  padding: 15px 0;
+}
+
+.exam-results .score-circle {
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 20px auto;
+  border: 6px solid;
+}
+
+.score-circle.passed {
+  border-color: $brand-success;
+  color: $brand-success;
+}
+
+.score-circle.failed {
+  border-color: $brand-danger;
+  color: $brand-danger;
+}
+
+.score-value {
+  font-size: 36px;
+  font-weight: bold;
+}
+
+.result-details {
+  margin: 20px 0;
+  font-size: 16px;
+}
+
+.result-details p {
+  margin: 8px 0;
+}
+
+.exam-title {
+  font-size: 14px;
+  opacity: 0.9;
+}
+
+.question-counter {
+  font-size: 14px;
+  opacity: 0.9;
+}
+
+@media (max-width: 768px) {
+  .timer-display {
+    font-size: 16px;
+  }
+  .exam-title, .question-counter {
+    font-size: 12px;
+  }
+}</css>
+        <data_table>sp_instance</data_table>
+        <demo_data/>
+        <description/>
+        <docs/>
+        <field_list/>
+        <has_preview>false</has_preview>
+        <id>x_2319667_online_0_exam_widget</id>
+        <internal>false</internal>
+        <link><![CDATA[function link(scope, element, attrs, controller) {
+}]]></link>
+        <name>Exam Widget</name>
+        <option_schema/>
+        <public>false</public>
+        <roles/>
+        <script><![CDATA[(function() {
+    data.examId = $sp.getParameter('exam_id') || '';
+    data.questions = [];
+    data.examName = '';
+    data.duration = 60;
+    data.totalQuestions = 0;
+
+    // Handle submit action
+    if (input && input.action === 'submit_exam') {
+        var attemptGr = new GlideRecord('x_2319667_online_0_attempt');
+        attemptGr.initialize();
+        attemptGr.setValue('exam', input.exam_id);
+        attemptGr.setValue('user', gs.getUserID());
+        attemptGr.setValue('start_time', input.start_time);
+        attemptGr.setValue('end_time', new GlideDateTime().getDisplayValue());
+        attemptGr.setValue('status', 'completed');
+
+        var totalCorrect = 0;
+        var totalQuestions = input.responses.length;
+
+        // Grade each question
+        for (var r = 0; r < input.responses.length; r++) {
+            var resp = input.responses[r];
+            // Get correct answers for this question
+            var correctAnswers = [];
+            var ansGr = new GlideRecord('x_2319667_online_0_answer');
+            ansGr.addQuery('question', resp.question_id);
+            ansGr.addQuery('is_correct', true);
+            ansGr.query();
+            while (ansGr.next()) {
+                correctAnswers.push(ansGr.getUniqueValue());
+            }
+            // Compare selected with correct
+            var selected = resp.selected_answers || [];
+            selected.sort();
+            correctAnswers.sort();
+            var isCorrect = (JSON.stringify(selected) === JSON.stringify(correctAnswers));
+            if (isCorrect) totalCorrect++;
+        }
+
+        var score = totalQuestions > 0 ? Math.round((totalCorrect / totalQuestions) * 100) : 0;
+        attemptGr.setValue('score', score);
+        attemptGr.setValue('total_correct', totalCorrect);
+        attemptGr.setValue('total_questions', totalQuestions);
+        var attemptId = attemptGr.insert();
+
+        // Save individual responses
+        for (var s = 0; s < input.responses.length; s++) {
+            var respData = input.responses[s];
+            var respGr = new GlideRecord('x_2319667_online_0_response');
+            respGr.initialize();
+            respGr.setValue('attempt', attemptId);
+            respGr.setValue('question', respData.question_id);
+            respGr.setValue('selected_answers', (respData.selected_answers || []).join(','));
+            // Check correctness again
+            var ca = [];
+            var aGr = new GlideRecord('x_2319667_online_0_answer');
+            aGr.addQuery('question', respData.question_id);
+            aGr.addQuery('is_correct', true);
+            aGr.query();
+            while (aGr.next()) ca.push(aGr.getUniqueValue());
+            var sel = (respData.selected_answers || []).slice().sort();
+            ca.sort();
+            respGr.setValue('is_correct', JSON.stringify(sel) === JSON.stringify(ca));
+            respGr.insert();
+        }
+
+        // Get passing score
+        var examGr2 = new GlideRecord('x_2319667_online_0_exam');
+        if (examGr2.get(input.exam_id)) {
+            data.passingScore = parseInt(examGr2.getValue('passing_score'), 10) || 70;
+        }
+
+        data.submitResult = {
+            success: true,
+            score: score,
+            totalCorrect: totalCorrect,
+            totalQuestions: totalQuestions,
+            passed: score >= (data.passingScore || 70)
+        };
+        return;
+    }
+
+    // Initial load — get exam and questions
+    if (data.examId) {
+        var examGr = new GlideRecord('x_2319667_online_0_exam');
+        if (examGr.get(data.examId)) {
+            data.examName = examGr.getValue('name');
+            data.duration = parseInt(examGr.getValue('duration'), 10) || 60;
+            data.passingScore = parseInt(examGr.getValue('passing_score'), 10) || 70;
+        }
+
+        var qGr = new GlideRecord('x_2319667_online_0_question');
+        qGr.addQuery('exam', data.examId);
+        qGr.orderBy('order');
+        qGr.query();
+        while (qGr.next()) {
+            var question = {
+                sys_id: qGr.getUniqueValue(),
+                question_text: qGr.getValue('question_text'),
+                order: parseInt(qGr.getValue('order'), 10),
+                points: parseInt(qGr.getValue('points'), 10),
+                answers: []
+            };
+            // Get answers for each question
+            var aGr2 = new GlideRecord('x_2319667_online_0_answer');
+            aGr2.addQuery('question', qGr.getUniqueValue());
+            aGr2.orderBy('order');
+            aGr2.query();
+            while (aGr2.next()) {
+                question.answers.push({
+                    sys_id: aGr2.getUniqueValue(),
+                    answer_text: aGr2.getValue('answer_text'),
+                    order: parseInt(aGr2.getValue('order'), 10)
+                });
+            }
+            data.questions.push(question);
+        }
+        data.totalQuestions = data.questions.length;
+    }
+})();
+]]></script>
+        <servicenow>false</servicenow>
+        <sys_class_name>sp_widget</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-11-28 06:14:33</sys_created_on>
+        <sys_id>ae85d6f2cc974fb8bf5390a29b39d30b</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>Exam Widget</sys_name>
+        <sys_package display_value="Online Exam Portal" source="x_2319667_online_0">6b49fd06837013107925ccc6feaad3a2</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Online Exam Portal">6b49fd06837013107925ccc6feaad3a2</sys_scope>
+        <sys_update_name>sp_widget_ae85d6f2cc974fb8bf5390a29b39d30b</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-11-28 06:14:33</sys_updated_on>
+        <template><![CDATA[<div class="exam-container">
+  <!-- No exam selected -->
+  <div ng-if="!c.data.examId" class="text-center no-exam">
+    <i class="fa fa-exclamation-triangle fa-3x text-warning"></i>
+    <h3>No Exam Selected</h3>
+    <p>Please go back to the home page and select an exam.</p>
+    <button type="button" class="btn btn-primary" ng-click="c.goHome()">
+      <i class="fa fa-home"></i> Go to Home
+    </button>
+  </div>
+
+  <!-- Exam not started -->
+  <div ng-if="c.data.examId && !c.examStarted && !c.examSubmitted" class="exam-intro text-center">
+    <div class="panel panel-default">
+      <div class="panel-body">
+        <i class="fa fa-file-text-o fa-4x exam-icon"></i>
+        <h2 ng-bind="c.data.examName"></h2>
+        <div class="exam-info">
+          <p><i class="fa fa-clock-o"></i> Duration: <strong ng-bind="c.data.duration + ' minutes'"></strong></p>
+          <p><i class="fa fa-list-ol"></i> Questions: <strong ng-bind="c.data.totalQuestions"></strong></p>
+          <p><i class="fa fa-check-circle"></i> Passing Score: <strong ng-bind="c.data.passingScore + '%'"></strong></p>
+        </div>
+        <div class="alert alert-info">
+          <i class="fa fa-info-circle"></i> Each question may have one or more correct answers. Select all that apply.
+        </div>
+        <button type="button" class="btn btn-primary btn-lg" ng-click="c.startExam()">
+          <i class="fa fa-play"></i> Start Exam
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Exam in progress -->
+  <div ng-if="c.examStarted && !c.examSubmitted">
+    <!-- Timer bar -->
+    <div class="timer-bar" ng-class="c.getTimerClass()">
+      <div class="container-fluid">
+        <div class="row">
+          <div class="col-xs-4">
+            <span class="exam-title" ng-bind="c.data.examName"></span>
+          </div>
+          <div class="col-xs-4 text-center">
+            <span class="timer-display">
+              <i class="fa fa-clock-o"></i> <span ng-bind="c.timerDisplay"></span>
+            </span>
+          </div>
+          <div class="col-xs-4 text-right">
+            <span class="question-counter">
+              Question <span ng-bind="c.currentIndex + 1"></span> of <span ng-bind="c.data.totalQuestions"></span>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Question card -->
+    <div class="question-card panel panel-default" ng-if="c.currentQuestion">
+      <div class="panel-heading">
+        <h4 class="panel-title">
+          <span class="question-number">Q<span ng-bind="c.currentIndex + 1"></span>.</span>
+          <span ng-bind="c.currentQuestion.question_text"></span>
+        </h4>
+      </div>
+      <div class="panel-body">
+        <p class="text-muted"><i class="fa fa-info-circle"></i> Select all correct answers</p>
+        <div class="answer-options">
+          <div class="answer-option"
+               ng-repeat="answer in c.currentQuestion.answers track by answer.sys_id"
+               ng-class="{'selected': c.isSelected(c.currentQuestion.sys_id, answer.sys_id)}"
+               ng-click="c.toggleAnswer(c.currentQuestion.sys_id, answer.sys_id)">
+            <label class="answer-label">
+              <input type="checkbox"
+                     ng-checked="c.isSelected(c.currentQuestion.sys_id, answer.sys_id)"
+                     ng-click="$event.stopPropagation()" />
+              <span class="answer-text" ng-bind="answer.answer_text"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation buttons -->
+    <div class="nav-buttons">
+      <button type="button" class="btn btn-default" ng-click="c.prevQuestion()" ng-disabled="c.currentIndex === 0">
+        <i class="fa fa-chevron-left"></i> Previous
+      </button>
+      <button type="button" class="btn btn-default" ng-click="c.nextQuestion()" ng-if="!c.isLastQuestion()">
+        Next <i class="fa fa-chevron-right"></i>
+      </button>
+      <button type="button" class="btn btn-success" ng-click="c.submitExam()" ng-if="c.isLastQuestion()" ng-disabled="c.submitting">
+        <span ng-if="!c.submitting"><i class="fa fa-check"></i> Submit Exam</span>
+        <span ng-if="c.submitting"><i class="fa fa-spinner fa-spin"></i> Submitting...</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div ng-if="c.examSubmitted" class="exam-results text-center">
+    <div class="panel panel-default">
+      <div class="panel-body">
+        <div ng-if="c.data.submitResult.passed" class="result-passed">
+          <i class="fa fa-trophy fa-4x text-success"></i>
+          <h2 class="text-success">Congratulations! You Passed!</h2>
+        </div>
+        <div ng-if="!c.data.submitResult.passed" class="result-failed">
+          <i class="fa fa-times-circle fa-4x text-danger"></i>
+          <h2 class="text-danger">Sorry, You Did Not Pass</h2>
+        </div>
+        <div class="score-display">
+          <div class="score-circle" ng-class="{'passed': c.data.submitResult.passed, 'failed': !c.data.submitResult.passed}">
+            <span class="score-value" ng-bind="c.data.submitResult.score + '%'"></span>
+          </div>
+        </div>
+        <div class="result-details">
+          <p>Correct Answers: <strong ng-bind="c.data.submitResult.totalCorrect"></strong> out of <strong ng-bind="c.data.submitResult.totalQuestions"></strong></p>
+          <p>Passing Score: <strong ng-bind="c.data.passingScore + '%'"></strong></p>
+        </div>
+        <button type="button" class="btn btn-primary btn-lg" ng-click="c.goHome()">
+          <i class="fa fa-home"></i> Back to Home
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+]]></template>
+    </sp_widget>
+</record_update>
