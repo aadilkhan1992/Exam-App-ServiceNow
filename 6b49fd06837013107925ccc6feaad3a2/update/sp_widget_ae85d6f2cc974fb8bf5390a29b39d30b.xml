@@ -729,6 +729,23 @@
 
     // Handle submit action
     if (input && input.action === 'submit_exam') {
+        // Prevent double submission for non-exempt users
+        var isExempt = gs.hasRole('admin') || ('' + gs.getUserName()) === 'aadil.khan';
+        if (!isExempt) {
+            var dupCheck = new GlideRecord('x_2319667_online_0_attempt');
+            dupCheck.addQuery('exam', input.exam_id);
+            dupCheck.addQuery('user', gs.getUserID());
+            dupCheck.addQuery('status', 'completed');
+            dupCheck.query();
+            if (dupCheck.next()) {
+                data.submitResult = {
+                    success: false,
+                    error: 'You have already attempted this exam.'
+                };
+                return;
+            }
+        }
+
         var attemptGr = new GlideRecord('x_2319667_online_0_attempt');
         attemptGr.initialize();
         attemptGr.setValue('exam', input.exam_id);
@@ -736,6 +753,7 @@
         attemptGr.setValue('start_time', input.start_time);
         attemptGr.setValue('end_time', new GlideDateTime().getDisplayValue());
         attemptGr.setValue('status', 'completed');
+        attemptGr.setValue('ip_address', '' + gs.getSession().getClientIP());
 
         var totalCorrect = 0;
         var responses = input.responses || [];
@@ -848,6 +866,21 @@
         return;
     }
 
+    // Check if user is exempt from one-attempt restriction
+    data.isExempt = false;
+    data.alreadyAttempted = false;
+    data.previousScore = 0;
+    data.previousAttemptDate = '';
+    data.clientIP = '' + gs.getSession().getClientIP();
+
+    var userId = '' + gs.getUserID();
+    var userName = '' + gs.getUserName();
+
+    // Exempt: admin role or user aadil.khan
+    if (gs.hasRole('admin') || userName === 'aadil.khan') {
+        data.isExempt = true;
+    }
+
     // Initial load — get exam and questions
     if (data.examId) {
         var examGr = new GlideRecord('x_2319667_online_0_exam');
@@ -855,6 +888,23 @@
             data.examName = '' + examGr.getValue('name');
             data.duration = parseInt(examGr.getValue('duration'), 10) || 60;
             data.passingScore = parseInt(examGr.getValue('passing_score'), 10) || 70;
+        }
+
+        // One-attempt check: if not exempt, check for existing completed attempt
+        if (!data.isExempt) {
+            var attemptCheck = new GlideRecord('x_2319667_online_0_attempt');
+            attemptCheck.addQuery('exam', data.examId);
+            attemptCheck.addQuery('user', userId);
+            attemptCheck.addQuery('status', 'completed');
+            attemptCheck.query();
+            if (attemptCheck.next()) {
+                data.alreadyAttempted = true;
+                data.previousScore = parseInt(attemptCheck.getValue('score'), 10) || 0;
+                data.previousAttemptDate = '' + attemptCheck.getValue('end_time');
+                data.previousPassed = data.previousScore >= (data.passingScore || 70);
+                // Don't load questions for already-attempted exams
+                return;
+            }
         }
 
         var qGr = new GlideRecord('x_2319667_online_0_question');
@@ -911,8 +961,42 @@
     </button>
   </div>
 
+  <!-- Already attempted -->
+  <div ng-if="c.data.examId && c.data.alreadyAttempted && !c.examSubmitted" class="exam-results">
+    <div class="results-card">
+      <div ng-if="c.data.previousPassed" class="result-passed">
+        <div class="result-icon-wrap"><i class="fa fa-check-circle"></i></div>
+        <h2 class="text-success">Exam Already Completed</h2>
+      </div>
+      <div ng-if="!c.data.previousPassed" class="result-failed">
+        <div class="result-icon-wrap"><i class="fa fa-exclamation-circle"></i></div>
+        <h2 class="text-danger">Exam Already Completed</h2>
+      </div>
+      <div class="score-ring" ng-class="{'passed': c.data.previousPassed, 'failed': !c.data.previousPassed}">
+        <span class="score-value" ng-bind="c.data.previousScore + '%'"></span>
+      </div>
+      <div class="result-stats">
+        <div class="result-stat">
+          <span class="result-stat-value" ng-bind="c.data.previousScore + '%'"></span>
+          <span class="result-stat-label">Your Score</span>
+        </div>
+        <div class="result-stat">
+          <span class="result-stat-value" ng-bind="c.data.passingScore + '%'"></span>
+          <span class="result-stat-label">Passing Score</span>
+        </div>
+      </div>
+      <p style="color: #666; margin-bottom: 20px;">You have already attempted this exam. Each exam can only be taken once.</p>
+      <p ng-if="c.data.previousAttemptDate" style="color: #999; font-size: 13px;">
+        Attempted on: <span ng-bind="c.data.previousAttemptDate"></span>
+      </p>
+      <button type="button" class="btn-home" ng-click="c.goHome()">
+        <i class="fa fa-home"></i> Back to Home
+      </button>
+    </div>
+  </div>
+
   <!-- Exam not started -->
-  <div ng-if="c.data.examId && !c.examStarted && !c.examSubmitted" class="exam-intro">
+  <div ng-if="c.data.examId && !c.data.alreadyAttempted && !c.examStarted && !c.examSubmitted" class="exam-intro">
     <div class="intro-card">
       <div class="intro-icon"><i class="fa fa-file-text-o"></i></div>
       <h2 ng-bind="c.data.examName"></h2>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="x_2319667_online_0_answer">
+    <x_2319667_online_0_answer action="INSERT_OR_UPDATE">
+        <answer_text>CO2</answer_text>
+        <is_correct>false</is_correct>
+        <order>2</order>
+        <question display_value="">88acb78d817341e1b8384224956c46bc</question>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-11-28 07:38:33</sys_created_on>
+        <sys_id>bc2b1ce303574c7eb1a40df41ec56467</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-11-28 07:38:33</sys_updated_on>
+    </x_2319667_online_0_answer>
+</record_update>
