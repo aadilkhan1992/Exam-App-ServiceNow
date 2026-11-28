@@ -7,6 +7,10 @@
     c.startExam = function(examId) {
         window.location.href = '?id=x_2319667_online_0_exam&exam_id=' + examId;
     };
+
+    c.goStayTuned = function() {
+        window.location.href = '?id=x_2319667_online_0_stay_tuned';
+    };
 };
 ]]></client_script>
         <controller_as>c</controller_as>
@@ -321,8 +325,7 @@
     height: 50px;
     font-size: 20px;
   }
-}
-</css>
+}</css>
         <data_table>sp_instance</data_table>
         <demo_data/>
         <description/>
@@ -386,42 +389,42 @@
     <h2 class="section-heading">Quick Links</h2>
     <div class="row">
       <div class="col-sm-4 col-xs-6">
-        <div class="icon-card">
+        <div class="icon-card" ng-click="c.goStayTuned()">
           <div class="icon-circle blue"><i class="fa fa-book"></i></div>
           <h4>Study Material</h4>
           <p class="icon-desc">Review guides &amp; resources</p>
         </div>
       </div>
       <div class="col-sm-4 col-xs-6">
-        <div class="icon-card">
+        <div class="icon-card" ng-click="c.goStayTuned()">
           <div class="icon-circle green"><i class="fa fa-graduation-cap"></i></div>
           <h4>My Results</h4>
           <p class="icon-desc">View past exam scores</p>
         </div>
       </div>
       <div class="col-sm-4 col-xs-6">
-        <div class="icon-card">
+        <div class="icon-card" ng-click="c.goStayTuned()">
           <div class="icon-circle orange"><i class="fa fa-clock-o"></i></div>
           <h4>Practice Tests</h4>
           <p class="icon-desc">Prepare with mock exams</p>
         </div>
       </div>
       <div class="col-sm-4 col-xs-6">
-        <div class="icon-card">
+        <div class="icon-card" ng-click="c.goStayTuned()">
           <div class="icon-circle purple"><i class="fa fa-users"></i></div>
           <h4>Discussion Forum</h4>
           <p class="icon-desc">Connect with peers</p>
         </div>
       </div>
       <div class="col-sm-4 col-xs-6">
-        <div class="icon-card">
+        <div class="icon-card" ng-click="c.goStayTuned()">
           <div class="icon-circle teal"><i class="fa fa-question-circle"></i></div>
           <h4>Help &amp; Support</h4>
           <p class="icon-desc">Get assistance anytime</p>
         </div>
       </div>
       <div class="col-sm-4 col-xs-6">
-        <div class="icon-card">
+        <div class="icon-card" ng-click="c.goStayTuned()">
           <div class="icon-circle gray"><i class="fa fa-cog"></i></div>
           <h4>Settings</h4>
           <p class="icon-desc">Manage your preferences</p>
