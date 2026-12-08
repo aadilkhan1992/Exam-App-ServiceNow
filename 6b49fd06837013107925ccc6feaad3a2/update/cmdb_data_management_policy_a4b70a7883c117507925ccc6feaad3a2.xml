@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="cmdb_data_management_policy">
+    <cmdb_data_management_policy action="INSERT_OR_UPDATE">
+        <after_task_script/>
+        <archive_for_days>0</archive_for_days>
+        <assignee>support_group</assignee>
+        <cmdb_policy_type display_value="Attestation">7b80ed7753823010ee0dddeeff7b1223</cmdb_policy_type>
+        <description>This is a test policy for attestation on computer</description>
+        <encoded_query table="cmdb_ci_computer">serial_numberISNOTEMPTY<item endquery="false" field="serial_number" goto="false" newquery="false" operator="ISNOTEMPTY" or="false" value=""/>
+        </encoded_query>
+        <execute_after_task_script>false</execute_after_task_script>
+        <ledger_table/>
+        <name>Test Attestation policy</name>
+        <needs_review>false</needs_review>
+        <policy_execution_job display_value="Test Attestation policy Policy Processor">330846b883c117507925ccc6feaad33e</policy_execution_job>
+        <skip_task_creation>false</skip_task_creation>
+        <subflow/>
+        <sys_class_name>cmdb_data_management_policy</sys_class_name>
+        <sys_created_by>aadil.khan</sys_created_by>
+        <sys_created_on>2026-12-06 20:14:32</sys_created_on>
+        <sys_domain>global</sys_domain>
+        <sys_id>a4b70a7883c117507925ccc6feaad3a2</sys_id>
+        <sys_mod_count>4</sys_mod_count>
+        <sys_name>Test Attestation policy</sys_name>
+        <sys_package display_value="Online Exam Portal" source="x_2319667_online_0">6b49fd06837013107925ccc6feaad3a2</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Online Exam Portal">6b49fd06837013107925ccc6feaad3a2</sys_scope>
+        <sys_update_name>cmdb_data_management_policy_a4b70a7883c117507925ccc6feaad3a2</sys_update_name>
+        <sys_updated_by>aadil.khan</sys_updated_by>
+        <sys_updated_on>2026-12-06 20:16:07</sys_updated_on>
+        <table>cmdb_ci_computer</table>
+        <task_assignment_type>user_group_field</task_assignment_type>
+        <task_due_in_days>1</task_due_in_days>
+        <task_management_field_path>support_group</task_management_field_path>
+        <task_management_group/>
+        <task_management_user/>
+        <unassigned_task_actions>create_task_assigned_to_group</unassigned_task_actions>
+        <unassigned_task_assignment name="My Test Group" unassigned_task_assignment_type="sys_user_group">0f87b4388349d3507925ccc6feaad3f2</unassigned_task_assignment>
+        <unassigned_task_assignment_type>sys_user_group</unassigned_task_assignment_type>
+        <user/>
+        <user_group/>
+        <work_notes/>
+    </cmdb_data_management_policy>
+</record_update>

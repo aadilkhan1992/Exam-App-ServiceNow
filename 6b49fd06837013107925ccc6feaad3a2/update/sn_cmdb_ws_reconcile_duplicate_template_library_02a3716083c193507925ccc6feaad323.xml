@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sn_cmdb_ws_reconcile_duplicate_template_library">
+    <sn_cmdb_ws_reconcile_duplicate_template_library action="INSERT_OR_UPDATE">
+        <description>Template for all duplicate computers based on Serial numbers or MAC addresses</description>
+        <name>Duplicate Computers</name>
+        <sys_class_name>sn_cmdb_ws_reconcile_duplicate_template_library</sys_class_name>
+        <sys_created_by>aadil.khan</sys_created_by>
+        <sys_created_on>2026-12-06 00:08:30</sys_created_on>
+        <sys_domain>global</sys_domain>
+        <sys_id>02a3716083c193507925ccc6feaad323</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>Duplicate Computers</sys_name>
+        <sys_package display_value="Online Exam Portal" source="x_2319667_online_0">6b49fd06837013107925ccc6feaad3a2</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Online Exam Portal">6b49fd06837013107925ccc6feaad3a2</sys_scope>
+        <sys_update_name>sn_cmdb_ws_reconcile_duplicate_template_library_02a3716083c193507925ccc6feaad323</sys_update_name>
+        <sys_updated_by>aadil.khan</sys_updated_by>
+        <sys_updated_on>2026-12-06 00:08:30</sys_updated_on>
+    </sn_cmdb_ws_reconcile_duplicate_template_library>
+</record_update>

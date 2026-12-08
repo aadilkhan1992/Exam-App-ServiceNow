@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sc_cat_item_category">
+    <sc_cat_item_category action="INSERT_OR_UPDATE">
+        <sc_cat_item display_value="Business Service Cat item.">8a6838b88349d3507925ccc6feaad3f1</sc_cat_item>
+        <sc_category display_value="Business Service Category -1">1b4874b88349d3507925ccc6feaad34b</sc_category>
+        <sys_class_name>sc_cat_item_category</sys_class_name>
+        <sys_created_by>aadil.khan</sys_created_by>
+        <sys_created_on>2026-12-06 15:19:26</sys_created_on>
+        <sys_id>7524cdfc8389d3507925ccc6feaad310</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>Business Service Category -1.Business Service Cat item.</sys_name>
+        <sys_package display_value="Online Exam Portal" source="x_2319667_online_0">6b49fd06837013107925ccc6feaad3a2</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Online Exam Portal">6b49fd06837013107925ccc6feaad3a2</sys_scope>
+        <sys_update_name>sc_cat_item_category_7524cdfc8389d3507925ccc6feaad310</sys_update_name>
+        <sys_updated_by>aadil.khan</sys_updated_by>
+        <sys_updated_on>2026-12-06 15:19:26</sys_updated_on>
+    </sc_cat_item_category>
+</record_update>

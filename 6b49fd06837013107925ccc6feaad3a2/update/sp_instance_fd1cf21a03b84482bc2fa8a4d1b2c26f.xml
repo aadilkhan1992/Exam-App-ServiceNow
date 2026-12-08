@@ -59,7 +59,7 @@
         <short_description/>
         <size>md</size>
         <sp_column display_value="100">82f2e1ef20f94d5f96c6e5c7ae0cc6c9</sp_column>
-        <sp_widget display_value="">2016f40b7be94be0887a9d23e21d8b2e</sp_widget>
+        <sp_widget display_value="Stay Tuned Widget">2016f40b7be94be0887a9d23e21d8b2e</sp_widget>
         <sys_class_name>sp_instance</sys_class_name>
         <sys_created_by>admin</sys_created_by>
         <sys_created_on>2026-11-28 07:01:12</sys_created_on>

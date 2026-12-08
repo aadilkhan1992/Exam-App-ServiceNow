@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="cmdb_multisource_query">
+    <cmdb_multisource_query action="INSERT_OR_UPDATE">
+        <description>Saved Query about finding computers discovered by ServiceNow discovery</description>
+        <name>Find computers discovered by ServiceNow discovery</name>
+        <query_json>{"result_type":"ci_records","class_conditions":[{"class_name":"cmdb_ci_computer","condition":"","allClasses":false}],"discovery_sources":["ServiceNow"],"excluded_discovery_source":"","is_diff":false,"diff":{"field":""},"results_filter":{"type":"none","values":[]}}</query_json>
+        <report_source/>
+        <sys_class_name>cmdb_multisource_query</sys_class_name>
+        <sys_created_by>aadil.khan</sys_created_by>
+        <sys_created_on>2026-12-06 16:04:31</sys_created_on>
+        <sys_domain>global</sys_domain>
+        <sys_domain_path>/</sys_domain_path>
+        <sys_id>167ec1b0834dd3507925ccc6feaad385</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>Find computers discovered by ServiceNow discovery</sys_name>
+        <sys_package display_value="Online Exam Portal" source="x_2319667_online_0">6b49fd06837013107925ccc6feaad3a2</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Online Exam Portal">6b49fd06837013107925ccc6feaad3a2</sys_scope>
+        <sys_update_name>cmdb_multisource_query_167ec1b0834dd3507925ccc6feaad385</sys_update_name>
+        <sys_updated_by>aadil.khan</sys_updated_by>
+        <sys_updated_on>2026-12-06 16:04:31</sys_updated_on>
+    </cmdb_multisource_query>
+</record_update>

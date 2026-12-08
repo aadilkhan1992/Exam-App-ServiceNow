@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update>
+    <sys_ui_form_sections form_id="375d21000a684c9e99462e9bb8e7b32e" sys_domain="global" table="x_2319667_online_0_response" version="3">
+        <sys_ui_form_section action="INSERT_OR_UPDATE">
+            <position>0</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-11-28 08:26:42</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_id>ef088d1c9e5146df8864d56829880b35</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_overrides/>
+            <sys_ui_form display_value="x_2319667_online_0_response" name="x_2319667_online_0_response" sys_domain="global" view="Default view">375d21000a684c9e99462e9bb8e7b32e</sys_ui_form>
+            <sys_ui_section caption="Exam Response Details" display_value="Exam Response Details" name="x_2319667_online_0_response" sys_domain="global" view="Default view">e913b1f153444cc481d2cf7939009532</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-11-28 08:26:42</sys_updated_on>
+        </sys_ui_form_section>
+        <sys_ui_form action="INSERT_OR_UPDATE">
+            <name>x_2319667_online_0_response</name>
+            <roles/>
+            <sys_class_name>sys_ui_form</sys_class_name>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-11-28 06:14:34</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_id>375d21000a684c9e99462e9bb8e7b32e</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_name>x_2319667_online_0_response</sys_name>
+            <sys_overrides/>
+            <sys_package display_value="Online Exam Portal" source="x_2319667_online_0">6b49fd06837013107925ccc6feaad3a2</sys_package>
+            <sys_policy/>
+            <sys_scope display_value="Online Exam Portal">6b49fd06837013107925ccc6feaad3a2</sys_scope>
+            <sys_update_name>sys_ui_form_sections_375d21000a684c9e99462e9bb8e7b32e</sys_update_name>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-11-28 06:14:34</sys_updated_on>
+            <sys_user/>
+            <view display_value="Default view" name="NULL">Default view</view>
+            <view_name/>
+        </sys_ui_form>
+    </sys_ui_form_sections>
+</record_update>

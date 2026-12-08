@@ -920,6 +920,8 @@
 
         var qGr = new GlideRecord('x_2319667_online_0_question');
         qGr.addQuery('exam', data.examId);
+			  qGr.addQuery('active', true);
+			
         qGr.orderBy('order');
         qGr.query();
         while (qGr.next()) {
@@ -953,14 +955,14 @@
         <sys_created_by>admin</sys_created_by>
         <sys_created_on>2026-11-28 06:14:33</sys_created_on>
         <sys_id>ae85d6f2cc974fb8bf5390a29b39d30b</sys_id>
-        <sys_mod_count>0</sys_mod_count>
+        <sys_mod_count>4</sys_mod_count>
         <sys_name>Exam Widget</sys_name>
         <sys_package display_value="Online Exam Portal" source="x_2319667_online_0">6b49fd06837013107925ccc6feaad3a2</sys_package>
         <sys_policy/>
         <sys_scope display_value="Online Exam Portal">6b49fd06837013107925ccc6feaad3a2</sys_scope>
         <sys_update_name>sp_widget_ae85d6f2cc974fb8bf5390a29b39d30b</sys_update_name>
-        <sys_updated_by>admin</sys_updated_by>
-        <sys_updated_on>2026-11-28 06:14:33</sys_updated_on>
+        <sys_updated_by>aadil.khan</sys_updated_by>
+        <sys_updated_on>2026-11-29 19:29:14</sys_updated_on>
         <template><![CDATA[<div class="exam-container">
   <!-- No exam selected -->
   <div ng-if="!c.data.examId" class="no-exam-card">
@@ -1072,9 +1074,9 @@
                ng-class="{'selected': c.isSelected(c.currentQuestion.sys_id, answer.sys_id)}"
                ng-click="c.toggleAnswer(c.currentQuestion.sys_id, answer.sys_id)">
             <label class="answer-label">
-              <input type="checkbox"
+         <!--     <input type="checkbox"
                      ng-checked="c.isSelected(c.currentQuestion.sys_id, answer.sys_id)"
-                     ng-click="$event.stopPropagation()" />
+                     ng-click="$event.stopPropagation()" />  -->
               <span class="answer-text" ng-bind="answer.answer_text"></span>
             </label>
           </div>

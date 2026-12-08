@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?><database>
+    <element attributes="enforce_dot_walk_cross_scope_access=true" db_object_id="82b2df20815e44fc80dd23e0fda39319" label="Answer Choice" name="x_2319667_online_0_answer" type="collection">
+        <element label="Is Correct" name="is_correct" type="boolean"/>
+        <element label="Question" mandatory="true" name="question" reference="x_2319667_online_0_question" type="reference"/>
+        <element default="1" label="Order" name="order" type="integer"/>
+        <element display="true" label="Answer Text" mandatory="true" max_length="500" name="answer_text" type="string"/>
+        <index name="index">
+            <element name="question"/>
+        </index>
+    </element>
+</database>

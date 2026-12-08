@@ -4,7 +4,7 @@
         <can_delegate>false</can_delegate>
         <description>Exam portal user role. Users with this role are restricted to the exam portal only and cannot access other parts of the instance.</description>
         <elevated_privilege>false</elevated_privilege>
-        <federated_id/>
+        <federated_id>DnrEzfrdk8H2G7zWEEg/9KxON25tlCo7AIagifttl84=</federated_id>
         <grantable>true</grantable>
         <includes_roles/>
         <name>x_2319667_online_0.exam_user</name>

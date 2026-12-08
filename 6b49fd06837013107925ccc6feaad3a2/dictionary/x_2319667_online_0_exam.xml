@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?><database>
+    <element attributes="enforce_dot_walk_cross_scope_access=true" db_object_id="0a4e6583abdf4132a880605c9a8a7b6c" label="Exam" name="x_2319667_online_0_exam" type="collection">
+        <element default="60" label="Duration (minutes)" name="duration" type="integer"/>
+        <element label="Description" max_length="4000" name="description" type="multi_two_lines"/>
+        <element default="70" label="Passing Score (%)" name="passing_score" type="integer"/>
+        <element default="true" label="Active" name="active" type="boolean"/>
+        <element display="true" label="Exam Name" mandatory="true" name="name" type="string"/>
+    </element>
+</database>
