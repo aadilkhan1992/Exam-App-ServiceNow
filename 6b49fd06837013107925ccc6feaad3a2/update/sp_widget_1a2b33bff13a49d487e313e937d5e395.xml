@@ -582,6 +582,212 @@ li.opt-wrong-selected .option-note {
     padding-left: 24px;
   }
 }
+
+/* ══════════════════════════════════════════════════════════════
+   Premium polish — interaction hygiene, depth &amp; hover
+   ══════════════════════════════════════════════════════════════ */
+
+$oep-ease: cubic-bezier(0.22, 1, 0.36, 1);
+$oep-accent: #5b8def;
+$oep-accent-deep: #2b4fd6;
+$oep-violet: #8b5cf6;
+
+/* ── No text caret / no text selection on clickable surfaces ── */
+.my-results button,
+.my-results button *,
+.my-results .attempt-card,
+.my-results .filter-chip,
+.my-results .attempt-score,
+.my-results .detail-score,
+.my-results .badge-flagged,
+.my-results .badge-outcome,
+.my-results .response-index {
+  cursor: pointer;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.my-results .attempt-card,
+.my-results .results-header,
+.my-results .detail-summary,
+.my-results .detail-filters,
+.my-results .response-head {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+}
+
+.my-results button:disabled,
+.my-results button[disabled] {
+  cursor: not-allowed;
+}
+
+.my-results button {
+  outline: none;
+}
+
+.my-results button:focus-visible {
+  outline: 3px solid $oep-accent-deep;
+  outline-offset: 2px;
+}
+
+/* ── Header accent ────────────────────────────────────────── */
+.results-header {
+  padding-bottom: 18px;
+  border-bottom: 1px solid rgba(15, 27, 45, 0.07);
+}
+
+.results-header h2 {
+  letter-spacing: -0.6px;
+}
+
+/* ── Attempt cards: gradient rail + reveal arrow on hover ─── */
+.attempt-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  transition: transform 0.45s $oep-ease, box-shadow 0.45s $oep-ease, border-color 0.4s ease;
+}
+
+.attempt-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -140%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(91, 141, 239, 0.12), transparent);
+  transform: skewX(-20deg);
+  transition: left 0.9s $oep-ease;
+  pointer-events: none;
+}
+
+.attempt-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 30px 56px -30px rgba(43, 79, 214, 0.55);
+}
+
+.attempt-card:hover::after {
+  left: 150%;
+}
+
+.attempt-score {
+  transition: transform 0.5s $oep-ease, box-shadow 0.45s ease;
+}
+
+.attempt-card:hover .attempt-score {
+  transform: scale(1.07) rotate(-3deg);
+  box-shadow: 0 16px 32px -18px rgba(15, 27, 45, 0.6);
+}
+
+.attempt-card:hover .attempt-exam {
+  color: $oep-accent-deep;
+}
+
+.attempt-exam {
+  transition: color 0.3s ease;
+}
+
+.attempt-card .btn-primary-action {
+  transition: transform 0.35s $oep-ease, box-shadow 0.35s $oep-ease, gap 0.3s ease;
+}
+
+.attempt-card:hover .btn-primary-action {
+  gap: 13px;
+  box-shadow: 0 16px 32px -16px rgba(43, 79, 214, 0.95);
+}
+
+/* ── Detail summary ───────────────────────────────────────── */
+.detail-summary {
+  border-radius: 20px;
+  box-shadow: 0 20px 48px -32px rgba(15, 27, 45, 0.6);
+}
+
+.detail-score {
+  transition: transform 0.5s $oep-ease;
+}
+
+.detail-summary:hover .detail-score {
+  transform: scale(1.05) rotate(2deg);
+}
+
+/* ── Filter chips ─────────────────────────────────────────── */
+.filter-chip {
+  transition: transform 0.3s $oep-ease, box-shadow 0.3s ease, border-color 0.3s ease,
+    background 0.3s ease, color 0.3s ease;
+}
+
+.filter-chip:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 20px -12px rgba(15, 27, 45, 0.5);
+}
+
+.filter-chip.active {
+  box-shadow: 0 12px 26px -14px rgba(43, 79, 214, 0.9);
+}
+
+/* ── Response cards: hover lift + answer row slide ────────── */
+.response-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  transition: transform 0.4s $oep-ease, box-shadow 0.4s $oep-ease;
+}
+
+.response-card:hover {
+  transform: translateX(5px);
+  box-shadow: 0 22px 44px -28px rgba(15, 27, 45, 0.6);
+}
+
+.response-options li {
+  transition: transform 0.3s $oep-ease, box-shadow 0.3s ease;
+}
+
+.response-options li:hover {
+  transform: translateX(5px);
+  box-shadow: 0 10px 20px -14px rgba(15, 27, 45, 0.5);
+}
+
+.response-options li.opt-correct-selected .option-mark,
+.response-options li.opt-correct .option-mark {
+  transition: transform 0.35s $oep-ease;
+}
+
+.response-options li:hover .option-mark {
+  transform: scale(1.22);
+}
+
+/* ── Empty state flourish ─────────────────────────────────── */
+.empty-state {
+  border-radius: 22px;
+  box-shadow: 0 22px 52px -34px rgba(15, 27, 45, 0.6);
+}
+
+.empty-icon {
+  background: linear-gradient(135deg, rgba(91, 141, 239, 0.14), rgba(139, 92, 246, 0.14));
+  color: $oep-accent-deep;
+  animation: oep-float 4.5s ease-in-out infinite;
+}
+
+@keyframes oep-float {
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .my-results *,
+  .my-results *::before,
+  .my-results *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+}
 </css>
         <data_table>sp_instance</data_table>
         <demo_data/>

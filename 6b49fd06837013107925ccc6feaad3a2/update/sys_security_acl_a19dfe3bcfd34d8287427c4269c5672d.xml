@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_security_acl">
+    <sys_security_acl action="INSERT_OR_UPDATE">
+        <active>true</active>
+        <admin_overrides>true</admin_overrides>
+        <advanced>true</advanced>
+        <applies_to/>
+        <condition/>
+        <controlled_by_refs/>
+        <decision_type>allow</decision_type>
+        <description>Grants read on an exam when it is active, owned by the caller, the caller is a security_admin, or the caller already attempted it. Without an explicit allow rule the table would fall through to the restrictive record wildcard ACL.</description>
+        <local_or_existing>Existing</local_or_existing>
+        <name>x_2319667_online_0_exam</name>
+        <operation display_value="read">read</operation>
+        <script><![CDATA[
+    var allowed = false;
+
+    // Published exams stay readable so the candidate-facing portal keeps working.
+    if (current.getValue('active') == '1') {
+        allowed = true;
+    } else if (gs.hasRole('security_admin')) {
+        allowed = true;
+    } else if (('' + current.getValue('owner')) === ('' + gs.getUserID())) {
+        allowed = true;
+    } else {
+        // Someone who already sat this exam keeps read access to it, so their
+        // result history still resolves the exam name after it is deactivated.
+        var attempt = new GlideRecord('x_2319667_online_0_attempt');
+        attempt.addQuery('exam', current.getUniqueValue());
+        attempt.addQuery('user', gs.getUserID());
+        attempt.setLimit(1);
+        attempt.query();
+        allowed = attempt.hasNext();
+    }
+
+    answer = allowed;
+]]></script>
+        <security_attribute/>
+        <sys_class_name>sys_security_acl</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-09 03:43:47</sys_created_on>
+        <sys_id>a19dfe3bcfd34d8287427c4269c5672d</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>x_2319667_online_0_exam</sys_name>
+        <sys_package display_value="Online Exam Portal" source="x_2319667_online_0">6b49fd06837013107925ccc6feaad3a2</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Online Exam Portal">6b49fd06837013107925ccc6feaad3a2</sys_scope>
+        <sys_update_name>sys_security_acl_a19dfe3bcfd34d8287427c4269c5672d</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-09 03:43:47</sys_updated_on>
+        <type display_value="record">record</type>
+    </sys_security_acl>
+</record_update>

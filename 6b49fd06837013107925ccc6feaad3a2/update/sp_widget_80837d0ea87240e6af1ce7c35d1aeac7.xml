@@ -24,6 +24,22 @@
     c.fileInputId = 'oepExamSheet_' + uid;
     c.panelId = 'oepBuilderPanel_' + uid;
 
+    // security_admin only: opt in to seeing every author's exams.
+    c.showAll = false;
+    c.scopeLoading = false;
+
+    c.toggleScope = function () {
+        if (!c.data.isSecurityAdmin || c.scopeLoading) return;
+        c.showAll = !c.showAll;
+        c.scopeLoading = true;
+        c.data.action = 'set_scope';
+        c.data.show_all = c.showAll;
+        c.server.update().then(function () {
+            c.scopeLoading = false;
+            c.data.action = null;
+        });
+    };
+
     c.toggleExpanded = function () {
         c.expanded = !c.expanded;
         if (!c.expanded) {
@@ -949,6 +965,29 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
   text-transform: none;
 }
 
+.btn-scope-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  padding: 5px 13px;
+  border: 1px solid rgba(15, 27, 45, 0.14);
+  border-radius: 100px;
+  background: #fff;
+  color: $eb-ink-soft;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: none;
+  transition: border-color 0.25s ease, color 0.25s ease, background 0.25s ease;
+}
+
+.btn-scope-toggle:hover:not(:disabled) {
+  border-color: $eb-accent;
+  color: $eb-accent-deep;
+  background: rgba(91, 141, 239, 0.07);
+}
+
 .recent-note,
 .recent-empty {
   display: flex;
@@ -1101,14 +1140,19 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
     data.isSecurityAdmin = importer.canSeeAllExams();
     data.currentUserName = '' + gs.getUserDisplayName();
 
-    function loadRecentExams() {
+    function loadRecentExams(showAll) {
+        // Always default to the signed-in author's own exams. Only a security_admin
+        // may opt into the full list, and only by explicitly asking for it.
+        var viewAll = data.isSecurityAdmin && (showAll === true || showAll === 'true');
+        data.viewingAll = viewAll;
+
         data.recentExams = [];
         var gr = new GlideRecord(data.examTable);
-        if (!data.isSecurityAdmin) {
+        if (!viewAll) {
             gr.addQuery('owner', gs.getUserID());
         }
         gr.orderByDesc('sys_created_on');
-        gr.setLimit(data.isSecurityAdmin ? 15 : 5);
+        gr.setLimit(viewAll ? 25 : 10);
         gr.query();
         while (gr.next()) {
             var examId = '' + gr.getUniqueValue();
@@ -1121,6 +1165,7 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
             data.recentExams.push({
                 sys_id: examId,
                 name: '' + gr.getValue('name'),
+                owner_id: ownerId,
                 active: gr.getValue('active') === '1' || gr.getValue('active') === 'true',
                 duration: parseInt(gr.getValue('duration'), 10) || 0,
                 question_count: parseInt(gr.getValue('question_count'), 10) || 0,
@@ -1140,13 +1185,13 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
             passing_score: input.passing_score,
             description: input.description
         });
-        loadRecentExams();
+        loadRecentExams(input && input.show_all);
         return;
     }
 
     if (input && input.action === 'import_sheet') {
         data.importResult = importer.importFromAttachment(input.exam_id, input.attachment_id, true);
-        loadRecentExams();
+        loadRecentExams(input && input.show_all);
         return;
     }
 
@@ -1176,11 +1221,11 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
                 }
             }
         }
-        loadRecentExams();
+        loadRecentExams(input && input.show_all);
         return;
     }
 
-    loadRecentExams();
+    loadRecentExams(input && input.show_all);
 })();
 ]]></script>
         <servicenow>false</servicenow>
@@ -1483,14 +1528,24 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
       <!-- ══ Exam list, scoped to what this admin may manage ══ -->
       <div class="recent-exams" ng-if="c.step === 'idle'">
         <h5 class="recent-title">
-          <span ng-bind="c.data.isSecurityAdmin ? 'All exams' : 'My exams'"></span>
+          <span ng-bind="c.data.viewingAll ? 'All authors\u2019 exams' : 'My exams'"></span>
           <span class="scope-pill" ng-if="c.data.isSecurityAdmin">
             <i class="fa fa-key"></i> security_admin
           </span>
+          <button type="button"
+                  class="btn-scope-toggle"
+                  ng-if="c.data.isSecurityAdmin"
+                  ng-click="c.toggleScope()"
+                  ng-disabled="c.scopeLoading">
+            <i class="fa" ng-class="c.scopeLoading ? 'fa-spinner fa-spin' : (c.data.viewingAll ? 'fa-user' : 'fa-users')"></i>
+            <span ng-bind="c.data.viewingAll ? 'Show only mine' : 'Show all authors'"></span>
+          </button>
         </h5>
 
-        <p class="recent-note" ng-if="!c.data.isSecurityAdmin">
-          <i class="fa fa-lock"></i> You are seeing only the exams you created. A security_admin can see every author's exams.
+        <p class="recent-note">
+          <i class="fa fa-lock"></i>
+          <span ng-if="!c.data.viewingAll">Showing only the exams you created. Draft exams you create are readable only by you and a security_admin.</span>
+          <span ng-if="c.data.viewingAll">Showing every author's exams because you hold security_admin.</span>
         </p>
 
         <ul class="recent-list" ng-if="c.data.recentExams.length">
@@ -1499,10 +1554,10 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
             <span class="recent-meta">
               <span class="recent-pill" ng-class="ex.active ? 'is-live' : 'is-draft'"
                     ng-bind="ex.active ? 'Active' : 'Inactive'"></span>
-              <span ng-if="c.data.isSecurityAdmin && ex.owner_name">
+              <span ng-if="c.data.viewingAll && ex.owner_name">
                 <i class="fa fa-user"></i> <span ng-bind="ex.owner_name"></span>
               </span>
-              <span ng-if="c.data.isSecurityAdmin && !ex.owner_name" class="no-owner">
+              <span ng-if="c.data.viewingAll && !ex.owner_name" class="no-owner">
                 <i class="fa fa-user-times"></i> no owner
               </span>
               <span><i class="fa fa-list-ol"></i> <span ng-bind="ex.bank_size"></span> in bank</span>
@@ -1512,7 +1567,8 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
         </ul>
 
         <p class="recent-empty" ng-if="!c.data.recentExams.length">
-          <i class="fa fa-inbox"></i> You have not created any exams yet.
+          <i class="fa fa-inbox"></i>
+          <span ng-bind="c.data.viewingAll ? 'There are no exams yet.' : 'You have not created any exams yet.'"></span>
         </p>
       </div>
     </div>
