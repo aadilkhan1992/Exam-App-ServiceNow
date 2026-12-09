@@ -14,8 +14,9 @@
     c.exam = null;
     c.showFormatGuide = false;
 
-    // Activation state for the "My exams" list.
+    // Activation / deletion state for the "My exams" list.
     c.activatingId = '';
+    c.deletingId = '';
     c.activateError = '';
     c.activateNotice = '';
 
@@ -56,10 +57,80 @@
         }
     };
 
+    /* ── Delete an exam you own, and everything it owns ──────── */
+
+    c.deleteExam = function (exam) {
+        if (!exam || !exam.sys_id || c.deletingId || c.activatingId) return;
+
+        var attempts = exam.attempt_count || 0;
+        var warning =
+            'Delete "' +
+            exam.name +
+            '" permanently?\n\n' +
+            '\u2022 Its ' +
+            (exam.bank_size || 0) +
+            ' question(s) and their answers are removed\n' +
+            '\u2022 ' +
+            attempts +
+            ' saved result(s), across every user, are removed\n' +
+            (attempts ? '\u2022 Everyone who took it is emailed about the deletion\n' : '') +
+            '\nThis cannot be undone.';
+
+        if (!window.confirm(warning)) return;
+
+        // Other people's results are about to disappear, so make the author
+        // type the exam name before anything is removed.
+        if (attempts > 0) {
+            var typed = window.prompt('Type the exam name to confirm deletion:', '');
+            if (typed === null) return;
+            if (('' + typed).trim().toLowerCase() !== ('' + exam.name).trim().toLowerCase()) {
+                c.activateNotice = '';
+                c.activateError =
+                    'The name you typed did not match "' + exam.name + '", so nothing was deleted.';
+                return;
+            }
+        }
+
+        c.deletingId = exam.sys_id;
+        c.activateError = '';
+        c.activateNotice = '';
+        c.data.action = 'delete_exam';
+        c.data.exam_id = exam.sys_id;
+
+        c.server.update().then(function () {
+            c.deletingId = '';
+            c.data.action = null;
+            var result = c.data.deleteExamResult;
+            if (result && result.success) {
+                var message =
+                    '"' +
+                    result.exam_name +
+                    '" was deleted — ' +
+                    result.questions_removed +
+                    ' question(s) and ' +
+                    result.attempts_removed +
+                    ' result(s) removed.';
+                if (result.notified) {
+                    message += ' ' + result.notified + ' user(s) emailed about the deletion.';
+                }
+                if (result.not_notified) {
+                    message +=
+                        ' ' +
+                        result.not_notified +
+                        ' could not be emailed (no email address on their profile).';
+                }
+                c.activateNotice = message;
+            } else {
+                c.activateError =
+                    (result && result.errors && result.errors.join(' ')) || 'The exam could not be deleted.';
+            }
+        });
+    };
+
     /* ── Retire or republish an exam you own ─────────────────── */
 
     c.setExamActive = function (exam, makeActive) {
-        if (!exam || !exam.sys_id || c.activatingId) return;
+        if (!exam || !exam.sys_id || c.activatingId || c.deletingId) return;
 
         if (
             !makeActive &&
@@ -1397,6 +1468,18 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
   color: #047857;
 }
 
+/* Destructive: reads as dangerous even before hover. */
+.btn-recent-action.delete {
+  border-color: rgba(185, 28, 28, 0.32);
+  color: #b91c1c;
+}
+
+.btn-recent-action.delete:hover:not(:disabled) {
+  border-color: #b91c1c;
+  background: rgba(220, 38, 38, 0.09);
+  color: #991b1b;
+}
+
 /* ── Motion &amp; responsive ──────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   .exam-builder *,
@@ -1457,6 +1540,7 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
     data.pickableExams = [];
     data.discardError = '';
     data.activateResult = null;
+    data.deleteExamResult = null;
 
     // Hard gate: nothing below this line runs for a non-admin, and the template
     // renders nothing, so the module is invisible to candidates.
@@ -1531,6 +1615,8 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
                 active: gr.getValue('active') === '1' || gr.getValue('active') === 'true',
                 is_public: importer.isPublicExam(gr),
                 can_manage: importer.canManageExam(gr),
+                // Drives the delete warning: how many people would lose a result.
+                attempt_count: importer.countAttempts(examId),
                 duration: parseInt(gr.getValue('duration'), 10) || 0,
                 question_count: parseInt(gr.getValue('question_count'), 10) || 0,
                 bank_size: q.getRowCount(),
@@ -1574,6 +1660,15 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
         // replaces whatever a half-finished draft left behind.
         var append = input.append === true || input.append === 'true';
         data.importResult = importer.importFromAttachment(input.exam_id, input.attachment_id, !append);
+        loadRecentExams(input && input.show_all);
+        return;
+    }
+
+    if (input && input.action === 'delete_exam') {
+        // Removes the exam, its questions and answers, and every user's attempt
+        // and responses for it, then emails everyone who sat it. The script
+        // include re-checks ownership, so a forged exam id gets nowhere.
+        data.deleteExamResult = importer.deleteExam(input.exam_id);
         loadRecentExams(input && input.show_all);
         return;
     }
@@ -2073,7 +2168,7 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
                       class="btn-recent-action deactivate"
                       ng-if="ex.active"
                       ng-click="c.setExamActive(ex, false)"
-                      ng-disabled="c.activatingId"
+                      ng-disabled="c.activatingId || c.deletingId"
                       title="Deactivate {{ex.name}} and remove it from the portal">
                 <i class="fa"
                    ng-class="c.activatingId === ex.sys_id ? 'fa-spinner fa-spin' : 'fa-power-off'"></i>
@@ -2083,11 +2178,20 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
                       class="btn-recent-action activate"
                       ng-if="!ex.active"
                       ng-click="c.setExamActive(ex, true)"
-                      ng-disabled="c.activatingId || !ex.bank_size"
+                      ng-disabled="c.activatingId || c.deletingId || !ex.bank_size"
                       title="{{ex.bank_size ? 'Activate ' + ex.name + ' and list it on the portal' : 'Upload questions before activating this exam'}}">
                 <i class="fa"
                    ng-class="c.activatingId === ex.sys_id ? 'fa-spinner fa-spin' : 'fa-play-circle'"></i>
                 Activate
+              </button>
+              <button type="button"
+                      class="btn-recent-action delete"
+                      ng-click="c.deleteExam(ex)"
+                      ng-disabled="c.deletingId || c.activatingId"
+                      title="Permanently delete {{ex.name}}, its questions and every saved result">
+                <i class="fa"
+                   ng-class="c.deletingId === ex.sys_id ? 'fa-spinner fa-spin' : 'fa-trash-o'"></i>
+                <span ng-bind="c.deletingId === ex.sys_id ? 'Deleting...' : 'Delete'"></span>
               </button>
             </span>
           </li>
