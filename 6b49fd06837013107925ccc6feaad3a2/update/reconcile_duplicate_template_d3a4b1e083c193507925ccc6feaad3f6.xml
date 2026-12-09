@@ -3,14 +3,12 @@
         <advanced>false</advanced>
         <allow_master_ci_null_update>true</allow_master_ci_null_update>
         <allow_null_attribute_update>false</allow_null_attribute_update>
-        <auto_resolve>false</auto_resolve>
         <conditions table="cmdb_ci_computer">ref_cmdb_ci_pc_hardware.mac_addressISNOTEMPTY^serial_numberISNOTEMPTY<item endquery="false" field="ref_cmdb_ci_pc_hardware.mac_address" goto="false" newquery="false" operator="ISNOTEMPTY" or="false" value=""/>
             <item endquery="false" field="serial_number" goto="false" newquery="false" operator="ISNOTEMPTY" or="false" value=""/>
         </conditions>
         <description>Duplicate computers found by serial number or the MAC address</description>
         <duplicate_ci_action>delete</duplicate_ci_action>
         <duplicate_ci_updates/>
-        <is_ai>false</is_ai>
         <library display_value="Duplicate Computers">02a3716083c193507925ccc6feaad323</library>
         <master_ci_option>newest_updated</master_ci_option>
         <merge_related_items>default</merge_related_items>
