@@ -1,0 +1,1780 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sp_widget">
+    <sp_widget action="INSERT_OR_UPDATE">
+        <category>custom</category>
+        <client_script><![CDATA[api.controller = function ($scope) {
+    var c = this;
+
+    c.step = c.data.step || 'api_key';
+    c.loading = false;
+    c.apiKeyInput = '';
+    c.selectedExamId = '';
+    c.uploadedFiles = [];
+    c.attachmentIds = [];
+    c.questions = c.data.questions || [];
+    c.errors = [];
+    c.warnings = [];
+    c.successMsg = '';
+    c.showKeySetup = false;
+    c.showApiKey = false;
+
+    // Step 1: Save API Key
+    c.saveApiKey = function () {
+        if (!c.apiKeyInput || c.loading) return;
+        c.loading = true;
+        c.errors = [];
+        c.successMsg = '';
+        c.data.action = 'save_api_key';
+        c.data.api_key = c.apiKeyInput;
+        c.server.update().then(function () {
+            c.loading = false;
+            c.data.action = null;
+            if (c.data.errors && c.data.errors.length) {
+                c.errors = c.data.errors;
+            }
+            if (c.data.success) {
+                c.successMsg = c.data.success;
+            }
+        });
+    };
+
+    // Step 1: Validate Token / Generate Token
+    c.generateToken = function () {
+        if (c.loading) return;
+        c.loading = true;
+        c.errors = [];
+        c.successMsg = '';
+        c.data.action = 'validate_token';
+        c.server.update().then(function () {
+            c.loading = false;
+            c.data.action = null;
+            if (c.data.errors && c.data.errors.length) {
+                c.errors = c.data.errors;
+            }
+            if (c.data.success) {
+                c.successMsg = c.data.success;
+                c.step = c.data.step || c.step;
+            }
+        });
+    };
+
+    // Save API key and immediately validate
+    c.saveAndValidate = function () {
+        if (!c.apiKeyInput || c.loading) return;
+        c.loading = true;
+        c.errors = [];
+        c.successMsg = '';
+        c.data.action = 'save_api_key';
+        c.data.api_key = c.apiKeyInput;
+        c.server.update().then(function () {
+            c.data.action = null;
+            if (c.data.errors && c.data.errors.length) {
+                c.loading = false;
+                c.errors = c.data.errors;
+                return;
+            }
+            // Now validate
+            c.data.action = 'validate_token';
+            c.server.update().then(function () {
+                c.loading = false;
+                c.data.action = null;
+                if (c.data.errors && c.data.errors.length) {
+                    c.errors = c.data.errors;
+                }
+                if (c.data.success) {
+                    c.successMsg = c.data.success;
+                    c.step = c.data.step || c.step;
+                    c.showKeySetup = false;
+                }
+            });
+        });
+    };
+
+    // Clear all uploaded files
+    c.clearFiles = function () {
+        c.uploadedFiles = [];
+        c.attachmentIds = [];
+    };
+
+    // Handle file input change - upload images as attachments
+    c.onFilesSelected = function (files) {
+        if (!files || !files.length || !c.selectedExamId) return;
+        c.errors = [];
+
+        var examId = c.selectedExamId;
+        var pending = files.length;
+        var completed = 0;
+
+        for (var i = 0; i < files.length; i++) {
+            (function (file) {
+                c.uploadedFiles.push({ name: file.name, status: 'uploading' });
+
+                var xhr = new XMLHttpRequest();
+                xhr.open('POST', '/api/now/attachment/file?table_name=x_2319667_online_0_exam&table_sys_id=' + examId + '&file_name=' + encodeURIComponent(file.name), true);
+                xhr.setRequestHeader('X-UserToken', window.g_ck);
+                xhr.onload = function () {
+                    completed++;
+                    if (xhr.status === 201 || xhr.status === 200) {
+                        try {
+                            var resp = JSON.parse(xhr.responseText);
+                            var attId = resp.result ? resp.result.sys_id : '';
+                            if (attId) {
+                                c.attachmentIds.push(attId);
+                            }
+                        } catch (e) {
+                            // parse error
+                        }
+                        for (var u = 0; u < c.uploadedFiles.length; u++) {
+                            if (c.uploadedFiles[u].name === file.name) {
+                                c.uploadedFiles[u].status = 'done';
+                            }
+                        }
+                    } else {
+                        for (var u = 0; u < c.uploadedFiles.length; u++) {
+                            if (c.uploadedFiles[u].name === file.name) {
+                                c.uploadedFiles[u].status = 'error';
+                            }
+                        }
+                    }
+                    if (completed === pending) {
+                        $scope.$apply();
+                    }
+                };
+                xhr.send(file);
+            })(files[i]);
+        }
+    };
+
+    // Process images with AI
+    c.processImages = function () {
+        if (c.loading || !c.attachmentIds.length || !c.selectedExamId) return;
+        c.loading = true;
+        c.errors = [];
+        c.warnings = [];
+        c.successMsg = '';
+        c.data.action = 'process_images';
+        c.data.exam_id = c.selectedExamId;
+        c.data.attachment_ids = c.attachmentIds;
+        c.server.update().then(function () {
+            c.loading = false;
+            c.data.action = null;
+            c.questions = c.data.questions || [];
+            c.errors = c.data.errors || [];
+            c.warnings = c.data.warnings || [];
+            if (c.data.success) {
+                c.successMsg = c.data.success;
+                c.step = c.data.step || c.step;
+            }
+        });
+    };
+
+    // Download CSV
+    c.downloadCSV = function () {
+        if (c.loading || !c.questions.length) return;
+        c.loading = true;
+        c.errors = [];
+        c.successMsg = '';
+        c.data.action = 'generate_csv';
+        c.data.questions = c.questions;
+        c.data.exam_id = c.selectedExamId;
+        c.server.update().then(function () {
+            c.loading = false;
+            c.data.action = null;
+            if (c.data.csvAttachmentId) {
+                window.open('/sys_attachment.do?sys_id=' + c.data.csvAttachmentId, '_blank');
+                c.successMsg = c.data.success || 'CSV downloaded.';
+            }
+            if (c.data.errors && c.data.errors.length) {
+                c.errors = c.data.errors;
+            }
+        });
+    };
+
+    // Import directly into exam
+    c.importQuestions = function () {
+        if (c.loading || !c.questions.length || !c.selectedExamId) return;
+        c.loading = true;
+        c.errors = [];
+        c.warnings = [];
+        c.successMsg = '';
+        c.data.action = 'import_questions';
+        c.data.questions = c.questions;
+        c.data.exam_id = c.selectedExamId;
+        c.server.update().then(function () {
+            c.loading = false;
+            c.data.action = null;
+            c.errors = c.data.errors || [];
+            c.warnings = c.data.warnings || [];
+            if (c.data.success) {
+                c.successMsg = c.data.success;
+                c.step = c.data.step || c.step;
+            }
+        });
+    };
+
+    // Edit a question in the preview
+    c.editQuestion = function (index) {
+        if (c.questions[index]) {
+            c.questions[index]._editing = true;
+        }
+    };
+
+    c.saveQuestion = function (index) {
+        if (c.questions[index]) {
+            c.questions[index]._editing = false;
+        }
+    };
+
+    c.removeQuestion = function (index) {
+        c.questions.splice(index, 1);
+    };
+
+    // Navigation
+    c.goToStep = function (step) {
+        c.step = step;
+        c.errors = [];
+        c.warnings = [];
+        c.successMsg = '';
+    };
+
+    c.goHome = function () {
+        window.location.href = '?id=x_2319667_online_0_home';
+    };
+
+    c.goCreateExam = function () {
+        window.location.href = '?id=x_2319667_online_0_create_exam';
+    };
+
+    c.selectExamAndContinue = function () {
+        if (!c.selectedExamId) {
+            c.errors = ['Please select an exam.'];
+            return;
+        }
+        c.step = 'upload_images';
+        c.errors = [];
+    };
+};
+]]></client_script>
+        <controller_as>c</controller_as>
+        <css>/* AI Question Generator - Premium Widget Styles */
+
+.ai-gen-container {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+  position: relative;
+}
+
+/* Header */
+.ai-gen-header {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.ai-gen-header-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, $brand-primary, darken($brand-primary, 12%));
+  color: #fff;
+  font-size: 28px;
+  margin-bottom: 16px;
+  box-shadow: 0 4px 16px rgba($brand-primary, 0.3);
+}
+
+.ai-gen-title {
+  font-size: 26px;
+  font-weight: 700;
+  color: $text-color;
+  margin: 0 0 6px;
+}
+
+.ai-gen-subtitle {
+  font-size: 14px;
+  color: $text-muted;
+  margin: 0;
+}
+
+/* Step Indicator */
+.ai-gen-steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 32px;
+  flex-wrap: wrap;
+  gap: 0;
+}
+
+.ai-gen-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+}
+
+.step-circle {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  border: 2px solid #d0d5dd;
+  color: $text-muted;
+  background: #fff;
+  transition: all 0.3s ease;
+}
+
+.ai-gen-step.active .step-circle {
+  border-color: $brand-primary;
+  background: $brand-primary;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba($brand-primary, 0.3);
+}
+
+.ai-gen-step.completed .step-circle {
+  border-color: $brand-success;
+  background: $brand-success;
+  color: #fff;
+}
+
+.step-label {
+  font-size: 11px;
+  color: $text-muted;
+  margin-top: 6px;
+  white-space: nowrap;
+}
+
+.ai-gen-step.active .step-label {
+  color: $brand-primary;
+  font-weight: 600;
+}
+
+.ai-gen-step.completed .step-label {
+  color: $brand-success;
+}
+
+.step-line {
+  width: 48px;
+  height: 2px;
+  background: #d0d5dd;
+  margin: 0 4px;
+  margin-bottom: 20px;
+  transition: background 0.3s ease;
+}
+
+.step-line.completed {
+  background: $brand-success;
+}
+
+/* Cards */
+.ai-gen-card {
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  overflow: hidden;
+  margin-bottom: 24px;
+  border: 1px solid #eaecf0;
+  transition: box-shadow 0.2s ease;
+}
+
+.ai-gen-card:hover {
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.09);
+}
+
+.ai-gen-card-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 28px;
+  background: linear-gradient(135deg, lighten($brand-primary, 42%), lighten($brand-primary, 46%));
+  border-bottom: 1px solid #eaecf0;
+}
+
+.ai-gen-card-header i {
+  font-size: 20px;
+  color: $brand-primary;
+}
+
+.ai-gen-card-header h3 {
+  font-size: 18px;
+  font-weight: 600;
+  color: $text-color;
+  margin: 0;
+}
+
+.ai-gen-card-header-success {
+  background: linear-gradient(135deg, lighten($brand-success, 38%), lighten($brand-success, 42%));
+}
+
+.ai-gen-card-header-success i {
+  color: $brand-success;
+}
+
+.ai-gen-card-body {
+  padding: 28px;
+}
+
+/* Info Text */
+.ai-gen-info-text {
+  font-size: 14px;
+  color: $text-muted;
+  margin-bottom: 24px;
+  line-height: 1.6;
+}
+
+/* Existing Key Badge */
+.ai-gen-existing-key {
+  margin-bottom: 20px;
+}
+
+.key-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 22px;
+  font-size: 13px;
+  color: #15803d;
+}
+
+.key-badge i {
+  color: $brand-success;
+}
+
+/* Guided Setup Steps */
+.setup-guide {
+  margin-bottom: 24px;
+}
+
+.setup-step {
+  display: flex;
+  gap: 16px;
+  padding: 20px 0;
+  border-bottom: 1px solid #f2f4f7;
+}
+
+.setup-step:last-child {
+  border-bottom: none;
+}
+
+.setup-step-num {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 700;
+  background: linear-gradient(135deg, $brand-primary, darken($brand-primary, 8%));
+  color: #fff;
+  box-shadow: 0 2px 8px rgba($brand-primary, 0.25);
+}
+
+.setup-step-content h4 {
+  font-size: 15px;
+  font-weight: 700;
+  color: $text-color;
+  margin: 0 0 6px;
+}
+
+.setup-step-content p {
+  font-size: 13px;
+  color: $text-muted;
+  margin: 0 0 12px;
+  line-height: 1.5;
+}
+
+.setup-tip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-radius: 10px;
+  font-size: 13px;
+  color: #0369a1;
+}
+
+.setup-tip i {
+  color: #0ea5e9;
+  font-size: 16px;
+}
+
+.ai-gen-btn-google {
+  background: linear-gradient(135deg, #4285f4, #3367d6);
+  color: #fff;
+  border: none;
+}
+
+.ai-gen-btn-google:hover,
+.ai-gen-btn-google:focus {
+  background: linear-gradient(135deg, #3367d6, #2a56c6);
+  color: #fff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(66, 133, 244, 0.35);
+}
+
+.ai-gen-key-input-group {
+  max-width: 520px;
+}
+
+.ai-gen-btn-toggle-vis {
+  background: #f4f5f7;
+  border: 1px solid #d0d5dd;
+  color: $text-muted;
+  border-radius: 0 10px 10px 0;
+  padding: 8px 14px;
+}
+
+.ai-gen-btn-toggle-vis:hover {
+  background: #eaecf0;
+  color: $text-color;
+}
+
+.key-badge-lg {
+  padding: 12px 20px;
+  font-size: 14px;
+  gap: 10px;
+}
+
+.key-badge-lg i {
+  font-size: 18px;
+}
+
+/* Form Elements */
+.ai-gen-container .form-group {
+  margin-bottom: 20px;
+}
+
+.ai-gen-container .form-group label {
+  font-size: 13px;
+  font-weight: 600;
+  color: $text-color;
+  margin-bottom: 6px;
+}
+
+.ai-gen-container .form-control {
+  border-radius: 10px;
+  border: 1px solid #d0d5dd;
+  padding: 10px 14px;
+  font-size: 14px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ai-gen-container .form-control:focus {
+  border-color: $brand-primary;
+  box-shadow: 0 0 0 3px rgba($brand-primary, 0.12);
+}
+
+.ai-gen-container .input-group-addon {
+  border-radius: 10px 0 0 10px;
+  background: #f9fafb;
+  border-color: #d0d5dd;
+  color: $text-muted;
+}
+
+.ai-gen-select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23667085' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 36px;
+}
+
+/* Buttons */
+.ai-gen-btn {
+  border-radius: 22px;
+  padding: 10px 24px;
+  font-size: 14px;
+  font-weight: 600;
+  border: none;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ai-gen-btn:focus {
+  outline: 2px solid $brand-primary;
+  outline-offset: 2px;
+}
+
+.ai-gen-btn-primary {
+  background: linear-gradient(135deg, $brand-primary, darken($brand-primary, 8%));
+  color: #fff;
+}
+
+.ai-gen-btn-primary:hover,
+.ai-gen-btn-primary:focus {
+  background: linear-gradient(135deg, darken($brand-primary, 4%), darken($brand-primary, 14%));
+  color: #fff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba($brand-primary, 0.3);
+}
+
+.ai-gen-btn-primary:disabled,
+.ai-gen-btn-primary[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.ai-gen-btn-secondary {
+  background: #f4f5f7;
+  color: $text-color;
+  border: 1px solid #d0d5dd;
+}
+
+.ai-gen-btn-secondary:hover,
+.ai-gen-btn-secondary:focus {
+  background: #eaecf0;
+  color: $text-color;
+}
+
+.ai-gen-btn-secondary:disabled,
+.ai-gen-btn-secondary[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ai-gen-btn-outline {
+  background: transparent;
+  color: $text-muted;
+  border: 1px solid #d0d5dd;
+}
+
+.ai-gen-btn-outline:hover,
+.ai-gen-btn-outline:focus {
+  background: #f9fafb;
+  color: $text-color;
+}
+
+.ai-gen-btn-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+  flex-wrap: wrap;
+}
+
+.ai-gen-btn-row-center {
+  justify-content: center;
+}
+
+/* Upload Area */
+.ai-gen-upload-area {
+  border: 2px dashed #d0d5dd;
+  border-radius: 14px;
+  padding: 40px 24px;
+  text-align: center;
+  background: #fafbfc;
+  transition: border-color 0.2s ease, background 0.2s ease;
+  margin-bottom: 20px;
+}
+
+.ai-gen-upload-area:hover {
+  border-color: $brand-primary;
+  background: lighten($brand-primary, 46%);
+}
+
+/* Upload Options Grid */
+.ai-gen-upload-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.ai-gen-camera-area {
+  border-color: #c4b5fd;
+  background: #faf5ff;
+}
+
+.ai-gen-camera-area:hover {
+  border-color: #8b5cf6;
+  background: #f5f3ff;
+}
+
+.ai-gen-camera-area i {
+  color: #7c3aed;
+}
+
+.ai-gen-btn-camera {
+  background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+  color: #fff;
+  border: none;
+  cursor: pointer;
+}
+
+.ai-gen-btn-camera:hover,
+.ai-gen-btn-camera:focus {
+  background: linear-gradient(135deg, #7c3aed, #6d28d9);
+  color: #fff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(139, 92, 246, 0.35);
+}
+
+.ai-gen-camera-hint {
+  display: block;
+  margin-top: 8px;
+  font-size: 11px;
+  color: #9ca3af;
+}
+
+.ai-gen-upload-area i {
+  color: $text-muted;
+  margin-bottom: 12px;
+}
+
+.ai-gen-upload-area p {
+  font-size: 14px;
+  color: $text-muted;
+  margin-bottom: 16px;
+}
+
+.ai-gen-file-input {
+  display: none;
+}
+
+.ai-gen-upload-btn {
+  cursor: pointer;
+}
+
+/* File List */
+.ai-gen-file-list {
+  margin-bottom: 20px;
+}
+
+.ai-gen-file-list h4 {
+  font-size: 14px;
+  font-weight: 600;
+  color: $text-color;
+  margin-bottom: 10px;
+}
+
+/* File list header */
+.ai-gen-file-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.ai-gen-file-list-header h4 {
+  margin: 0;
+}
+
+.ai-gen-btn-clear {
+  background: transparent;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  color: $text-muted;
+  font-size: 12px;
+  padding: 4px 10px;
+}
+
+.ai-gen-btn-clear:hover {
+  color: $brand-danger;
+  border-color: $brand-danger;
+  background: #fef2f2;
+}
+
+.ai-gen-file-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: #f9fafb;
+  border-radius: 10px;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
+.ai-gen-file-item .file-name {
+  flex: 1;
+  color: $text-color;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ai-gen-file-item .file-status {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* Table */
+.ai-gen-table-wrap {
+  overflow-x: auto;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  border: 1px solid #eaecf0;
+}
+
+.ai-gen-table {
+  margin: 0;
+  font-size: 13px;
+}
+
+.ai-gen-table thead th {
+  background: #f9fafb;
+  font-weight: 600;
+  color: $text-color;
+  border-bottom: 2px solid #eaecf0;
+  padding: 12px 10px;
+  white-space: nowrap;
+}
+
+.ai-gen-table tbody td {
+  padding: 10px;
+  vertical-align: middle;
+  border-bottom: 1px solid #f2f4f7;
+}
+
+.ai-gen-table-row:hover td {
+  background: #f9fafb;
+}
+
+.col-num {
+  width: 40px;
+  text-align: center;
+}
+
+.col-question {
+  min-width: 200px;
+}
+
+.col-question-text {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.col-correct {
+  width: 100px;
+  text-align: center;
+}
+
+.col-actions {
+  width: 90px;
+  text-align: center;
+}
+
+.col-actions-cell {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.ai-gen-badge-correct {
+  background: $brand-primary;
+  color: #fff;
+  font-size: 12px;
+  padding: 3px 10px;
+  border-radius: 10px;
+}
+
+.ai-gen-correct-input {
+  width: 60px;
+  text-align: center;
+}
+
+/* Answer Source Badge */
+.ai-answer-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 8px;
+  background: #fff7ed;
+  color: #c2410c;
+  border: 1px solid #fed7aa;
+  margin-left: 4px;
+  white-space: nowrap;
+}
+
+.ai-answer-source-image {
+  background: #f0fdf4;
+  color: #15803d;
+  border-color: #bbf7d0;
+}
+
+.ai-gen-btn-icon {
+  background: transparent;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: $text-muted;
+  transition: all 0.2s ease;
+  margin: 0 2px;
+}
+
+.ai-gen-btn-icon:hover {
+  background: #f4f5f7;
+  color: $brand-primary;
+}
+
+.ai-gen-btn-icon-danger:hover {
+  color: $brand-danger;
+  border-color: $brand-danger;
+  background: #fef2f2;
+}
+
+.ai-gen-btn-icon-success {
+  color: $brand-success;
+  border-color: $brand-success;
+}
+
+.ai-gen-btn-icon-success:hover {
+  background: #f0fdf4;
+}
+
+/* Summary Bar */
+.ai-gen-summary-bar {
+  margin-bottom: 16px;
+}
+
+.ai-gen-badge-info {
+  background: lighten($brand-primary, 38%);
+  color: $brand-primary;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 16px;
+}
+
+/* Alerts */
+.ai-gen-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 20px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.ai-gen-alert i {
+  font-size: 18px;
+  margin-top: 1px;
+  flex-shrink: 0;
+}
+
+.ai-gen-alert-danger {
+  background: #fef2f2;
+  border-left: 4px solid $brand-danger;
+  color: #991b1b;
+}
+
+.ai-gen-alert-danger i {
+  color: $brand-danger;
+}
+
+.ai-gen-alert-warning {
+  background: #fffbeb;
+  border-left: 4px solid $brand-warning;
+  color: #92400e;
+}
+
+.ai-gen-alert-warning i {
+  color: $brand-warning;
+}
+
+.ai-gen-alert-success {
+  background: #f0fdf4;
+  border-left: 4px solid $brand-success;
+  color: #166534;
+}
+
+.ai-gen-alert-success i {
+  color: $brand-success;
+}
+
+.alert-content {
+  flex: 1;
+}
+
+/* Loading Overlay */
+.ai-gen-loading-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.85);
+  z-index: 100;
+  border-radius: 16px;
+}
+
+.ai-gen-spinner {
+  width: 44px;
+  height: 44px;
+  border: 4px solid #eaecf0;
+  border-top-color: $brand-primary;
+  border-radius: 50%;
+  animation: ai-gen-spin 0.8s linear infinite;
+}
+
+@keyframes ai-gen-spin {
+  to { transform: rotate(360deg); }
+}
+
+.ai-gen-loading-text {
+  margin-top: 14px;
+  font-size: 14px;
+  color: $text-muted;
+  font-weight: 500;
+}
+
+/* Empty State */
+.ai-gen-empty-state {
+  text-align: center;
+  padding: 40px 20px;
+  color: $text-muted;
+}
+
+.ai-gen-empty-state i {
+  margin-bottom: 16px;
+  opacity: 0.4;
+}
+
+.ai-gen-empty-state p {
+  font-size: 14px;
+  margin-bottom: 16px;
+}
+
+/* Done State */
+.ai-gen-done-body {
+  text-align: center;
+  padding: 40px 28px;
+}
+
+.ai-gen-done-icon {
+  color: $brand-success;
+  margin-bottom: 20px;
+}
+
+.ai-gen-done-icon i {
+  opacity: 0.9;
+}
+
+.ai-gen-done-message {
+  font-size: 16px;
+  color: $text-color;
+  line-height: 1.6;
+  margin-bottom: 28px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .ai-gen-upload-options {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .ai-gen-container {
+    padding: 16px 10px 32px;
+  }
+
+  .ai-gen-title {
+    font-size: 22px;
+  }
+
+  .ai-gen-steps {
+    gap: 2px;
+  }
+
+  .step-line {
+    width: 20px;
+  }
+
+  .step-label {
+    font-size: 10px;
+  }
+
+  .step-circle {
+    width: 30px;
+    height: 30px;
+    font-size: 12px;
+  }
+
+  .ai-gen-card-body {
+    padding: 20px 16px;
+  }
+
+  .ai-gen-btn-row {
+    flex-direction: column;
+  }
+
+  .ai-gen-btn-row .ai-gen-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .ai-gen-table-wrap {
+    font-size: 12px;
+  }
+
+  .col-question-text {
+    max-width: 140px;
+  }
+}
+
+@media (max-width: 480px) {
+  .ai-gen-header-icon {
+    width: 52px;
+    height: 52px;
+    font-size: 22px;
+  }
+
+  .ai-gen-title {
+    font-size: 18px;
+  }
+
+  .ai-gen-subtitle {
+    font-size: 12px;
+  }
+}</css>
+        <data_table>sp_instance</data_table>
+        <demo_data/>
+        <description>Allows exam creators to upload question images and use Google Gemini AI to extract questions, preview them, download as CSV, or import directly into an exam.</description>
+        <docs/>
+        <field_list/>
+        <has_preview>false</has_preview>
+        <id>x_2319667_online_0_ai_question_generator</id>
+        <internal>false</internal>
+        <link><![CDATA[function link(scope, element, attrs, controller) {
+}]]></link>
+        <name>AI Question Generator</name>
+        <option_schema/>
+        <public>false</public>
+        <roles/>
+        <script><![CDATA[(function () {
+    data.step = 'api_key';
+    data.hasApiKey = false;
+    data.tokenValid = false;
+    data.exams = [];
+    data.questions = [];
+    data.errors = [];
+    data.warnings = [];
+    data.success = '';
+    data.importResult = null;
+    data.csvAttachmentId = '';
+    data.isAdmin = gs.hasRole('admin');
+
+    var processor = new GeminiImageProcessor();
+    var importer = new ExamSheetImporter();
+    var userId = '' + gs.getUserID();
+
+    // Check if API key is already configured
+    var existingKey = processor.getApiKey();
+    data.hasApiKey = !!existingKey;
+    if (existingKey) {
+        data.maskedKey = existingKey.substring(0, 6) + '...' + existingKey.substring(existingKey.length - 4);
+    }
+
+    // Load user's exams
+    function loadExams() {
+        data.exams = [];
+        var gr = new GlideRecord('x_2319667_online_0_exam');
+        if (!importer.canSeeAllExams()) {
+            gr.addQuery('owner', userId);
+        }
+        gr.orderByDesc('sys_updated_on');
+        gr.setLimit(50);
+        gr.query();
+        while (gr.next()) {
+            data.exams.push({
+                sys_id: '' + gr.getUniqueValue(),
+                name: '' + gr.getValue('name'),
+                active: gr.getValue('active') == '1' || gr.getValue('active') == 'true'
+            });
+        }
+    }
+
+    loadExams();
+
+    // Handle actions
+    if (input && input.action) {
+        data.errors = [];
+        data.warnings = [];
+        data.success = '';
+
+        if (input.action === 'save_api_key') {
+            var apiKey = '' + (input.api_key || '');
+            var saveResult = processor.setApiKey(apiKey);
+            if (saveResult.success) {
+                data.hasApiKey = true;
+                data.maskedKey = apiKey.substring(0, 6) + '...' + apiKey.substring(apiKey.length - 4);
+                data.success = saveResult.message;
+            } else {
+                data.errors.push(saveResult.message);
+            }
+            return;
+        }
+
+        if (input.action === 'validate_token') {
+            var tokenResult = processor.generateToken();
+            if (tokenResult.success) {
+                data.tokenValid = true;
+                data.success = tokenResult.message;
+                data.step = 'select_exam';
+            } else {
+                data.tokenValid = false;
+                data.errors.push(tokenResult.message);
+            }
+            loadExams();
+            return;
+        }
+
+        if (input.action === 'process_images') {
+            var examId = '' + (input.exam_id || '');
+            var attachmentIds = input.attachment_ids || [];
+
+            if (!examId) {
+                data.errors.push('Please select an exam first.');
+                return;
+            }
+            if (!attachmentIds.length) {
+                data.errors.push('Please upload at least one image.');
+                return;
+            }
+
+            var processResult = processor.processImages(examId, attachmentIds);
+            data.questions = processResult.questions || [];
+            data.warnings = processResult.warnings || [];
+
+            if (processResult.success) {
+                data.step = 'preview';
+                data.success = processResult.questions.length + ' question(s) extracted successfully.';
+                data.selectedExamId = examId;
+            } else {
+                data.errors = processResult.errors || [];
+            }
+            return;
+        }
+
+        if (input.action === 'generate_csv') {
+            var csvQuestions = input.questions || [];
+            var csvExamId = '' + (input.exam_id || '');
+
+            if (!csvQuestions.length) {
+                data.errors.push('No questions to generate CSV from.');
+                return;
+            }
+
+            var csv = processor.generateCSV(csvQuestions);
+            var attachId = processor.createCSVAttachment(csvExamId, csv, 'ai_questions_' + new GlideDateTime().getNumericValue() + '.csv');
+
+            if (attachId) {
+                data.csvAttachmentId = attachId;
+                data.success = 'CSV file generated. You can download it below.';
+            } else {
+                data.errors.push('Failed to create the CSV attachment.');
+            }
+            return;
+        }
+
+        if (input.action === 'import_questions') {
+            var impExamId = '' + (input.exam_id || '');
+            var impQuestions = input.questions || [];
+
+            if (!impExamId) {
+                data.errors.push('No exam selected.');
+                return;
+            }
+            if (!impQuestions.length) {
+                data.errors.push('No questions to import.');
+                return;
+            }
+
+            // Generate CSV and create attachment, then import
+            var impCsv = processor.generateCSV(impQuestions);
+            var impAttachId = processor.createCSVAttachment(impExamId, impCsv, 'ai_import_' + new GlideDateTime().getNumericValue() + '.csv');
+
+            if (!impAttachId) {
+                data.errors.push('Failed to create the import file.');
+                return;
+            }
+
+            // Use the existing ExamSheetImporter to import
+            var importResult = importer.importFromAttachment(impExamId, impAttachId, false);
+            data.importResult = importResult;
+
+            if (importResult.success) {
+                data.step = 'done';
+                data.success = 'Successfully imported ' + importResult.questions_created + ' questions and ' + importResult.answers_created + ' answers into "' + importResult.exam_name + '".';
+            } else {
+                data.errors = importResult.errors || [];
+                data.warnings = importResult.warnings || [];
+            }
+            return;
+        }
+    }
+})();
+]]></script>
+        <servicenow>false</servicenow>
+        <sys_class_name>sp_widget</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-09 23:06:58</sys_created_on>
+        <sys_id>ec69a4c27b1242e3af6c5547c4fbdc5d</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>AI Question Generator</sys_name>
+        <sys_package display_value="Online Exam Portal" source="x_2319667_online_0">6b49fd06837013107925ccc6feaad3a2</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Online Exam Portal">6b49fd06837013107925ccc6feaad3a2</sys_scope>
+        <sys_update_name>sp_widget_ec69a4c27b1242e3af6c5547c4fbdc5d</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-09 23:06:58</sys_updated_on>
+        <template><![CDATA[<div class="ai-gen-container">
+  <!-- Header -->
+  <div class="ai-gen-header">
+    <div class="ai-gen-header-icon">
+      <i class="fa fa-magic"></i>
+    </div>
+    <h2 class="ai-gen-title">AI Question Generator</h2>
+    <p class="ai-gen-subtitle">Upload question images and let Google Gemini AI extract them for your exam</p>
+  </div>
+
+  <!-- Step Indicator -->
+  <div class="ai-gen-steps">
+    <div class="ai-gen-step" ng-class="{'active': c.step === 'api_key', 'completed': c.step !== 'api_key'}">
+      <div class="step-circle">1</div>
+      <span class="step-label">API Setup</span>
+    </div>
+    <div class="step-line" ng-class="{'completed': c.step !== 'api_key'}"></div>
+    <div class="ai-gen-step" ng-class="{'active': c.step === 'select_exam', 'completed': c.step === 'upload_images' || c.step === 'preview' || c.step === 'done'}">
+      <div class="step-circle">2</div>
+      <span class="step-label">Select Exam</span>
+    </div>
+    <div class="step-line" ng-class="{'completed': c.step === 'upload_images' || c.step === 'preview' || c.step === 'done'}"></div>
+    <div class="ai-gen-step" ng-class="{'active': c.step === 'upload_images', 'completed': c.step === 'preview' || c.step === 'done'}">
+      <div class="step-circle">3</div>
+      <span class="step-label">Upload Images</span>
+    </div>
+    <div class="step-line" ng-class="{'completed': c.step === 'preview' || c.step === 'done'}"></div>
+    <div class="ai-gen-step" ng-class="{'active': c.step === 'preview', 'completed': c.step === 'done'}">
+      <div class="step-circle">4</div>
+      <span class="step-label">Preview &amp; Import</span>
+    </div>
+    <div class="step-line" ng-class="{'completed': c.step === 'done'}"></div>
+    <div class="ai-gen-step" ng-class="{'active': c.step === 'done'}">
+      <div class="step-circle">5</div>
+      <span class="step-label">Done</span>
+    </div>
+  </div>
+
+  <!-- Alerts -->
+  <div class="ai-gen-alert ai-gen-alert-danger" ng-if="c.errors.length">
+    <i class="fa fa-exclamation-circle"></i>
+    <div class="alert-content">
+      <span ng-repeat="err in c.errors track by $index">{{err}}<br ng-if="!$last" /></span>
+    </div>
+  </div>
+  <div class="ai-gen-alert ai-gen-alert-warning" ng-if="c.warnings.length">
+    <i class="fa fa-exclamation-triangle"></i>
+    <div class="alert-content">
+      <span ng-repeat="w in c.warnings track by $index">{{w}}<br ng-if="!$last" /></span>
+    </div>
+  </div>
+  <div class="ai-gen-alert ai-gen-alert-success" ng-if="c.successMsg">
+    <i class="fa fa-check-circle"></i>
+    <div class="alert-content">{{c.successMsg}}</div>
+  </div>
+
+  <!-- Loading Overlay -->
+  <div class="ai-gen-loading-overlay" ng-if="c.loading">
+    <div class="ai-gen-spinner"></div>
+    <p class="ai-gen-loading-text">Processing&hellip;</p>
+  </div>
+
+  <!-- STEP 1: API Key Setup -->
+  <div class="ai-gen-card" ng-if="c.step === 'api_key'">
+    <div class="ai-gen-card-header">
+      <i class="fa fa-key"></i>
+      <h3>Connect to Google Gemini AI</h3>
+    </div>
+    <div class="ai-gen-card-body">
+
+      <!-- Already configured state -->
+      <div ng-if="c.data.hasApiKey && !c.showKeySetup">
+        <div class="ai-gen-existing-key">
+          <div class="key-badge key-badge-lg">
+            <i class="fa fa-check-circle"></i>
+            <span>API Key Connected: <strong>{{c.data.maskedKey}}</strong></span>
+          </div>
+        </div>
+        <p class="ai-gen-info-text">Your Gemini API key is configured and ready to use.</p>
+        <div class="ai-gen-btn-row">
+          <button type="button" class="btn ai-gen-btn ai-gen-btn-primary"
+                  ng-click="c.generateToken()"
+                  ng-disabled="c.loading">
+            <i class="fa fa-bolt"></i> Validate &amp; Continue
+          </button>
+          <button type="button" class="btn ai-gen-btn ai-gen-btn-outline"
+                  ng-click="c.showKeySetup = true">
+            <i class="fa fa-refresh"></i> Update API Key
+          </button>
+        </div>
+      </div>
+
+      <!-- Setup guide (shown when no key or user wants to update) -->
+      <div ng-if="!c.data.hasApiKey || c.showKeySetup">
+        <p class="ai-gen-info-text">
+          Follow these simple steps to get your free Google Gemini API key. It takes less than a minute!
+        </p>
+
+        <!-- Step-by-step guide -->
+        <div class="setup-guide">
+          <div class="setup-step">
+            <div class="setup-step-num">1</div>
+            <div class="setup-step-content">
+              <h4>Open Google AI Studio</h4>
+              <p>Click the button below to open Google AI Studio in a new tab. Sign in with your Google account if prompted.</p>
+              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer"
+                 class="btn ai-gen-btn ai-gen-btn-google">
+                <i class="fa fa-external-link"></i> Open Google AI Studio
+              </a>
+            </div>
+          </div>
+
+          <div class="setup-step">
+            <div class="setup-step-num">2</div>
+            <div class="setup-step-content">
+              <h4>Create Your API Key</h4>
+              <p>In Google AI Studio, click <strong>"Create API key"</strong>. If asked, select any Google Cloud project or create a new one. Your key will be generated instantly.</p>
+              <div class="setup-tip">
+                <i class="fa fa-lightbulb-o"></i>
+                <span>The Gemini API is <strong>free</strong> for personal use with generous rate limits.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="setup-step">
+            <div class="setup-step-num">3</div>
+            <div class="setup-step-content">
+              <h4>Paste Your Key Below</h4>
+              <p>Copy the API key from Google AI Studio and paste it here.</p>
+              <div class="form-group" style="margin-bottom: 0;">
+                <div class="input-group ai-gen-key-input-group">
+                  <span class="input-group-addon"><i class="fa fa-key"></i></span>
+                  <input ng-attr-type="{{c.showApiKey ? 'text' : 'password'}}" id="apiKeyInput" class="form-control"
+                         ng-model="c.apiKeyInput"
+                         placeholder="Paste your Gemini API key here (e.g. AIzaSy...)"
+                         ng-disabled="c.loading" />
+                  <span class="input-group-btn">
+                    <button type="button" class="btn ai-gen-btn-toggle-vis"
+                            ng-click="c.showApiKey = !c.showApiKey"
+                            title="{{c.showApiKey ? 'Hide' : 'Show'}} key">
+                      <i class="fa" ng-class="c.showApiKey ? 'fa-eye-slash' : 'fa-eye'"></i>
+                    </button>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ai-gen-btn-row">
+          <button type="button" class="btn ai-gen-btn ai-gen-btn-secondary"
+                  ng-click="c.saveApiKey()"
+                  ng-disabled="!c.apiKeyInput || c.loading">
+            <i class="fa fa-save"></i> Save API Key
+          </button>
+          <button type="button" class="btn ai-gen-btn ai-gen-btn-primary"
+                  ng-click="c.saveAndValidate()"
+                  ng-disabled="!c.apiKeyInput || c.loading">
+            <i class="fa fa-bolt"></i> Save &amp; Validate
+          </button>
+          <button type="button" class="btn ai-gen-btn ai-gen-btn-outline"
+                  ng-if="c.data.hasApiKey"
+                  ng-click="c.showKeySetup = false">
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2: Select Exam -->
+  <div class="ai-gen-card" ng-if="c.step === 'select_exam'">
+    <div class="ai-gen-card-header">
+      <i class="fa fa-book"></i>
+      <h3>Select an Exam</h3>
+    </div>
+    <div class="ai-gen-card-body">
+      <p class="ai-gen-info-text">Choose an existing exam to upload question images for.</p>
+
+      <div class="form-group" ng-if="c.data.exams.length">
+        <label for="examSelect">Exam</label>
+        <select id="examSelect" class="form-control ai-gen-select"
+                ng-model="c.selectedExamId"
+                ng-disabled="c.loading">
+          <option value="">-- Select an Exam --</option>
+          <option ng-repeat="exam in c.data.exams track by exam.sys_id"
+                  value="{{exam.sys_id}}">
+            {{exam.name}} {{exam.active ? '' : '(Inactive)'}}
+          </option>
+        </select>
+      </div>
+
+      <div class="ai-gen-empty-state" ng-if="!c.data.exams.length">
+        <i class="fa fa-inbox fa-3x"></i>
+        <p>No exams found. Create an exam first.</p>
+        <button type="button" class="btn ai-gen-btn ai-gen-btn-primary"
+                ng-click="c.goCreateExam()">
+          <i class="fa fa-plus"></i> Create Exam
+        </button>
+      </div>
+
+      <div class="ai-gen-btn-row" ng-if="c.data.exams.length">
+        <button type="button" class="btn ai-gen-btn ai-gen-btn-outline"
+                ng-click="c.goToStep('api_key')">
+          <i class="fa fa-arrow-left"></i> Back
+        </button>
+        <button type="button" class="btn ai-gen-btn ai-gen-btn-primary"
+                ng-click="c.selectExamAndContinue()"
+                ng-disabled="!c.selectedExamId || c.loading">
+          Continue <i class="fa fa-arrow-right"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3: Upload Images -->
+  <div class="ai-gen-card" ng-if="c.step === 'upload_images'">
+    <div class="ai-gen-card-header">
+      <i class="fa fa-cloud-upload"></i>
+      <h3>Upload Question Images</h3>
+    </div>
+    <div class="ai-gen-card-body">
+      <p class="ai-gen-info-text">
+        Upload images containing exam questions, or use your device camera to capture them directly.
+        Supported formats: PNG, JPG, JPEG, GIF, WebP.
+      </p>
+
+      <!-- Upload Options -->
+      <div class="ai-gen-upload-options">
+        <!-- Gallery / File Upload -->
+        <div class="ai-gen-upload-area">
+          <i class="fa fa-image fa-3x"></i>
+          <p>Select images from files</p>
+          <label class="btn ai-gen-btn ai-gen-btn-secondary ai-gen-upload-btn">
+            <i class="fa fa-folder-open"></i> Choose Files
+            <input type="file" multiple accept="image/*"
+                   onchange="angular.element(this).scope().c.onFilesSelected(this.files)"
+                   class="ai-gen-file-input" />
+          </label>
+        </div>
+
+        <!-- Camera Capture -->
+        <div class="ai-gen-upload-area ai-gen-camera-area">
+          <i class="fa fa-camera fa-3x"></i>
+          <p>Capture with camera</p>
+          <label class="btn ai-gen-btn ai-gen-btn-camera ai-gen-upload-btn">
+            <i class="fa fa-camera"></i> Take Photo
+            <input type="file" accept="image/*" capture="environment"
+                   onchange="angular.element(this).scope().c.onFilesSelected(this.files)"
+                   class="ai-gen-file-input" />
+          </label>
+          <span class="ai-gen-camera-hint">Use your phone or tablet camera</span>
+        </div>
+      </div>
+
+      <!-- Uploaded Files List -->
+      <div class="ai-gen-file-list" ng-if="c.uploadedFiles.length">
+        <div class="ai-gen-file-list-header">
+          <h4><i class="fa fa-paperclip"></i> Uploaded Files ({{c.attachmentIds.length}})</h4>
+          <button type="button" class="btn btn-xs ai-gen-btn-clear"
+                  ng-click="c.clearFiles()"
+                  title="Clear all files">
+            <i class="fa fa-times"></i> Clear All
+          </button>
+        </div>
+        <div class="ai-gen-file-item" ng-repeat="file in c.uploadedFiles track by $index">
+          <i class="fa" ng-class="{
+            'fa-spinner fa-spin': file.status === 'uploading',
+            'fa-check-circle text-success': file.status === 'done',
+            'fa-times-circle text-danger': file.status === 'error'
+          }"></i>
+          <span class="file-name">{{file.name}}</span>
+          <span class="file-status" ng-class="{
+            'text-muted': file.status === 'uploading',
+            'text-success': file.status === 'done',
+            'text-danger': file.status === 'error'
+          }">{{file.status === 'uploading' ? 'Uploading...' : file.status === 'done' ? 'Ready' : 'Failed'}}</span>
+        </div>
+      </div>
+
+      <div class="ai-gen-btn-row">
+        <button type="button" class="btn ai-gen-btn ai-gen-btn-outline"
+                ng-click="c.goToStep('select_exam')">
+          <i class="fa fa-arrow-left"></i> Back
+        </button>
+        <button type="button" class="btn ai-gen-btn ai-gen-btn-primary"
+                ng-click="c.processImages()"
+                ng-disabled="!c.attachmentIds.length || c.loading">
+          <i class="fa fa-cogs"></i> Process with AI
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 4: Preview & Import -->
+  <div class="ai-gen-card" ng-if="c.step === 'preview'">
+    <div class="ai-gen-card-header">
+      <i class="fa fa-table"></i>
+      <h3>Preview Extracted Questions</h3>
+    </div>
+    <div class="ai-gen-card-body">
+      <div class="ai-gen-summary-bar">
+        <span class="badge ai-gen-badge-info">{{c.questions.length}} question(s) extracted</span>
+      </div>
+
+      <!-- Questions Table -->
+      <div class="ai-gen-table-wrap" ng-if="c.questions.length">
+        <table class="table ai-gen-table">
+          <thead>
+            <tr>
+              <th class="col-num">#</th>
+              <th class="col-question">Question</th>
+              <th>Option A</th>
+              <th>Option B</th>
+              <th>Option C</th>
+              <th>Option D</th>
+              <th class="col-correct">Correct</th>
+              <th class="col-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr ng-repeat="q in c.questions track by $index" class="ai-gen-table-row">
+              <!-- View Mode -->
+              <ng-container ng-if="!q._editing">
+                <td>{{$index + 1}}</td>
+                <td class="col-question-text">{{q.question}}</td>
+                <td>{{q.option_a}}</td>
+                <td>{{q.option_b}}</td>
+                <td>{{q.option_c}}</td>
+                <td>{{q.option_d}}</td>
+                <td>
+                  <span class="badge ai-gen-badge-correct">{{q.correct_option}}</span>
+                  <span class="ai-answer-source" ng-if="q.answer_source === 'ai_determined'"
+                        title="Answer determined by AI — please verify">
+                    <i class="fa fa-lightbulb-o"></i> AI
+                  </span>
+                  <span class="ai-answer-source ai-answer-source-image" ng-if="q.answer_source === 'image'"
+                        title="Answer found in the image">
+                    <i class="fa fa-image"></i>
+                  </span>
+                </td>
+                <td class="col-actions-cell">
+                  <button type="button" class="btn btn-xs ai-gen-btn-icon" title="Edit"
+                          ng-click="c.editQuestion($index)">
+                    <i class="fa fa-pencil"></i>
+                  </button>
+                  <button type="button" class="btn btn-xs ai-gen-btn-icon ai-gen-btn-icon-danger" title="Remove"
+                          ng-click="c.removeQuestion($index)">
+                    <i class="fa fa-trash"></i>
+                  </button>
+                </td>
+              </ng-container>
+              <!-- Edit Mode -->
+              <ng-container ng-if="q._editing">
+                <td>{{$index + 1}}</td>
+                <td><input type="text" class="form-control input-sm" ng-model="q.question" /></td>
+                <td><input type="text" class="form-control input-sm" ng-model="q.option_a" /></td>
+                <td><input type="text" class="form-control input-sm" ng-model="q.option_b" /></td>
+                <td><input type="text" class="form-control input-sm" ng-model="q.option_c" /></td>
+                <td><input type="text" class="form-control input-sm" ng-model="q.option_d" /></td>
+                <td><input type="text" class="form-control input-sm ai-gen-correct-input" ng-model="q.correct_option" /></td>
+                <td class="col-actions-cell">
+                  <button type="button" class="btn btn-xs ai-gen-btn-icon ai-gen-btn-icon-success" title="Save"
+                          ng-click="c.saveQuestion($index)">
+                    <i class="fa fa-check"></i>
+                  </button>
+                </td>
+              </ng-container>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="ai-gen-empty-state" ng-if="!c.questions.length">
+        <i class="fa fa-info-circle fa-3x"></i>
+        <p>No questions were extracted. Try uploading different images.</p>
+      </div>
+
+      <div class="ai-gen-btn-row" ng-if="c.questions.length">
+        <button type="button" class="btn ai-gen-btn ai-gen-btn-outline"
+                ng-click="c.goToStep('upload_images')">
+          <i class="fa fa-arrow-left"></i> Back
+        </button>
+        <button type="button" class="btn ai-gen-btn ai-gen-btn-secondary"
+                ng-click="c.downloadCSV()"
+                ng-disabled="c.loading">
+          <i class="fa fa-download"></i> Download CSV
+        </button>
+        <button type="button" class="btn ai-gen-btn ai-gen-btn-primary"
+                ng-click="c.importQuestions()"
+                ng-disabled="c.loading">
+          <i class="fa fa-upload"></i> Import into Exam
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 5: Done -->
+  <div class="ai-gen-card" ng-if="c.step === 'done'">
+    <div class="ai-gen-card-header ai-gen-card-header-success">
+      <i class="fa fa-check-circle"></i>
+      <h3>Import Complete!</h3>
+    </div>
+    <div class="ai-gen-card-body ai-gen-done-body">
+      <div class="ai-gen-done-icon">
+        <i class="fa fa-trophy fa-4x"></i>
+      </div>
+      <p class="ai-gen-done-message" ng-if="c.data.importResult">
+        Successfully imported <strong>{{c.data.importResult.questions_created}}</strong> question(s)
+        and <strong>{{c.data.importResult.answers_created}}</strong> answer(s)
+        into <strong>"{{c.data.importResult.exam_name}}"</strong>.
+      </p>
+      <div class="ai-gen-btn-row ai-gen-btn-row-center">
+        <button type="button" class="btn ai-gen-btn ai-gen-btn-outline"
+                ng-click="c.goHome()">
+          <i class="fa fa-home"></i> Back to Home
+        </button>
+        <button type="button" class="btn ai-gen-btn ai-gen-btn-primary"
+                ng-click="c.goCreateExam()">
+          <i class="fa fa-plus"></i> Create Another Exam
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+]]></template>
+    </sp_widget>
+</record_update>
