@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?><database>
     <element attributes="enforce_dot_walk_cross_scope_access=true" db_object_id="0a4e6583abdf4132a880605c9a8a7b6c" label="Exam" name="x_2319667_online_0_exam" type="collection">
         <element label="Description" max_length="4000" name="description" type="multi_two_lines"/>
-        <element default="70" label="Passing Score (%)" max_length="40" name="passing_score" type="integer"/>
-        <element default="true" label="Active" max_length="40" name="active" type="boolean"/>
-        <element hint="The author who created this exam. Only the owner and a security_admin can manage it in the Exam Builder." label="Owner" max_length="32" name="owner" reference="sys_user" type="reference"/>
-        <element default="true" hint="When true the exam is listed for everyone on the portal. When false only the owner and a security_admin can see it." label="Public exam" max_length="40" name="is_public" type="boolean"/>
         <element default="60" label="Duration (minutes)" max_length="40" name="duration" type="integer"/>
+        <element default="true" label="Active" max_length="40" name="active" type="boolean"/>
+        <element default="70" label="Passing Score (%)" max_length="40" name="passing_score" type="integer"/>
         <element display="true" label="Exam Name" mandatory="true" max_length="40" name="name" type="string"/>
         <element default="0" hint="How many questions to pick at random from this exam question bank. Leave 0 to use every active question." label="Number of Questions" max_length="40" name="question_count" type="integer"/>
+        <element default="true" hint="When true the exam is listed for everyone on the portal. When false only the owner and a security_admin can see it." label="Public exam" max_length="40" name="is_public" type="boolean"/>
+        <element hint="The author who created this exam. Only the owner and a security_admin can manage it in the Exam Builder." label="Owner" max_length="32" name="owner" reference="sys_user" type="reference"/>
         <index name="index">
             <element name="owner"/>
         </index>
