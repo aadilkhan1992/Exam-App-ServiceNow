@@ -30,7 +30,7 @@
         <template>template=^EQ</template>
         <template_condition/>
         <template_v2/>
-        <user display_value="Aadil Khan">1deb86ce83f013107925ccc6feaad34e</user>
+        <user display_value="">1deb86ce83f013107925ccc6feaad34e</user>
         <v2>false</v2>
         <view/>
     </sys_template>

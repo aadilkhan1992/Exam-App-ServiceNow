@@ -34,7 +34,7 @@
         <task_management_group/>
         <task_management_user/>
         <unassigned_task_actions>create_task_assigned_to_group</unassigned_task_actions>
-        <unassigned_task_assignment name="My Test Group" unassigned_task_assignment_type="sys_user_group">0f87b4388349d3507925ccc6feaad3f2</unassigned_task_assignment>
+        <unassigned_task_assignment>0f87b4388349d3507925ccc6feaad3f2</unassigned_task_assignment>
         <unassigned_task_assignment_type>sys_user_group</unassigned_task_assignment_type>
         <user/>
         <user_group/>
