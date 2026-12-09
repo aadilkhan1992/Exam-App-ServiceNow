@@ -7,19 +7,23 @@
         <condition/>
         <controlled_by_refs/>
         <decision_type>deny</decision_type>
-        <description>Denies reading an exam unless it is active, the caller owns it, the caller is a security_admin, or the caller already attempted it. Admin does not override, so other admins cannot read another author drafts.</description>
+        <description>Denies reading an exam unless it is active and public, the caller owns it, the caller is a security_admin, or the caller already attempted it. Admin does not override, so other admins cannot read another author private or draft exams.</description>
         <local_or_existing>Existing</local_or_existing>
         <name>x_2319667_online_0_exam</name>
         <operation display_value="read">read</operation>
         <script><![CDATA[
     var allowed = false;
 
-    // Published exams stay readable so the candidate-facing portal keeps working.
-    if (current.getValue('active') == '1') {
-        allowed = true;
-    } else if (gs.hasRole('security_admin')) {
+    // Exams created before the visibility flag existed carry no value and stay public.
+    var visibility = ('' + current.getValue('is_public')).toLowerCase();
+    var isPublic = visibility !== '0' && visibility !== 'false';
+
+    if (gs.hasRole('security_admin')) {
         allowed = true;
     } else if (('' + current.getValue('owner')) === ('' + gs.getUserID())) {
+        allowed = true;
+    } else if (current.getValue('active') == '1' && isPublic) {
+        // Published public exams stay readable so the candidate-facing portal keeps working.
         allowed = true;
     } else {
         // Someone who already sat this exam keeps read access to it, so their

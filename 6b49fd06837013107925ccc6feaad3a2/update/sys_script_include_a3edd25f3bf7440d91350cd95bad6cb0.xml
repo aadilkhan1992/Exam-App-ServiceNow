@@ -45,6 +45,12 @@ ExamSheetImporter.prototype = {
         return isNaN(parsed) ? fallback : parsed
     },
 
+    // Normalizes the many shapes a boolean arrives in: true, 'true', '1', 1.
+    _bool: function (value) {
+        var text = ('' + (value === null || value === undefined ? '' : value)).toLowerCase()
+        return text === 'true' || text === '1'
+    },
+
     // Maps normalized header -> the literal header key used by getRow().
     _buildHeaderMap: function (headers) {
         var map = {}
@@ -112,6 +118,75 @@ ExamSheetImporter.prototype = {
     },
 
     /* ─────────────────────────────────────────────────────────────
+       Visibility
+       ───────────────────────────────────────────────────────────── */
+
+    // Exams created before the visibility flag existed stay public, so the
+    // portal keeps listing them exactly as it did before.
+    isPublicExam: function (examGr) {
+        if (!examGr) return false
+        var raw = this._str(examGr.getValue('is_public'))
+        if (!raw) return true
+        return this._bool(raw)
+    },
+
+    // What a portal visitor may open: a published public exam, or any exam the
+    // caller owns or oversees as a security_admin.
+    canSeeExam: function (examGr) {
+        if (!examGr) return false
+        if (this.canManageExam(examGr)) return true
+        return this._bool(examGr.getValue('active')) && this.isPublicExam(examGr)
+    },
+
+    /* ─────────────────────────────────────────────────────────────
+       Activation — the owner may retire their own exam
+       ───────────────────────────────────────────────────────────── */
+
+    setExamActive: function (examId, makeActive) {
+        examId = this._str(examId)
+
+        var result = { success: false, errors: [] }
+
+        var exam = new GlideRecord(this.EXAM_TABLE)
+        if (!examId || !exam.get(examId)) {
+            result.errors.push('That exam no longer exists.')
+            return result
+        }
+
+        if (!this.canManageExam(exam)) {
+            result.errors.push('You can only activate or deactivate an exam that you created.')
+            return result
+        }
+
+        var activate = this._bool(makeActive)
+
+        if (activate) {
+            // Refuse to publish an exam that has nothing to ask.
+            var bank = new GlideRecord(this.QUESTION_TABLE)
+            bank.addQuery('exam', examId)
+            bank.addQuery('active', true)
+            bank.setLimit(1)
+            bank.query()
+            if (!bank.hasNext()) {
+                result.errors.push('This exam has no active questions yet, so it cannot be activated.')
+                return result
+            }
+        }
+
+        exam.setValue('active', activate)
+        if (!exam.update()) {
+            result.errors.push('The exam could not be updated. Check your permissions.')
+            return result
+        }
+
+        result.success = true
+        result.active = activate
+        result.exam_id = examId
+        result.exam_name = this._str(exam.getValue('name'))
+        return result
+    },
+
+    /* ─────────────────────────────────────────────────────────────
        Step 1 — create the exam record
        ───────────────────────────────────────────────────────────── */
 
@@ -123,6 +198,11 @@ ExamSheetImporter.prototype = {
         var duration = this._int(payload.duration, 0)
         var passingScore = this._int(payload.passing_score, 70)
         var description = this._str(payload.description)
+        // Visibility defaults to public, so an omitted flag keeps the old behaviour.
+        var isPublic =
+            payload.is_public === undefined || payload.is_public === null
+                ? true
+                : this._bool(payload.is_public)
 
         var errors = []
         if (!name) errors.push('Exam name is required.')
@@ -144,6 +224,9 @@ ExamSheetImporter.prototype = {
         gr.setValue('passing_score', passingScore)
         // Stamps the author so the Exam Builder can scope the exam to them.
         gr.setValue('owner', gs.getUserID())
+        // Public exams are listed for every portal user; private ones only for
+        // the author and a security_admin.
+        gr.setValue('is_public', isPublic)
         // Stays hidden from candidates until questions import successfully.
         gr.setValue('active', false)
 
@@ -159,6 +242,7 @@ ExamSheetImporter.prototype = {
             question_count: questionCount,
             duration: duration,
             passing_score: passingScore,
+            is_public: isPublic,
         }
     },
 

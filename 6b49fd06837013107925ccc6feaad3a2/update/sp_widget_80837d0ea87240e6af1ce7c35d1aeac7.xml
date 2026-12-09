@@ -14,6 +14,11 @@
     c.exam = null;
     c.showFormatGuide = false;
 
+    // Activation state for the "My exams" list.
+    c.activatingId = '';
+    c.activateError = '';
+    c.activateNotice = '';
+
     // Starts shrunken on page load; the Admin tools logo toggles it.
     c.expanded = false;
 
@@ -46,7 +51,47 @@
             // Collapsing clears transient messages so they do not reappear stale.
             c.errors = [];
             c.fileError = '';
+            c.activateError = '';
+            c.activateNotice = '';
         }
+    };
+
+    /* ── Retire or republish an exam you own ─────────────────── */
+
+    c.setExamActive = function (exam, makeActive) {
+        if (!exam || !exam.sys_id || c.activatingId) return;
+
+        if (
+            !makeActive &&
+            !window.confirm(
+                'Deactivate "' + exam.name + '"? It will stop appearing on the portal. You can activate it again later.'
+            )
+        ) {
+            return;
+        }
+
+        c.activatingId = exam.sys_id;
+        c.activateError = '';
+        c.activateNotice = '';
+        c.data.action = 'set_exam_active';
+        c.data.exam_id = exam.sys_id;
+        c.data.make_active = !!makeActive;
+
+        c.server.update().then(function () {
+            c.activatingId = '';
+            c.data.action = null;
+            var result = c.data.activateResult;
+            if (result && result.success) {
+                c.activateNotice =
+                    '"' +
+                    result.exam_name +
+                    '" is now ' +
+                    (result.active ? 'active and listed on the portal.' : 'inactive and hidden from the portal.');
+            } else {
+                c.activateError =
+                    (result && result.errors && result.errors.join(' ')) || 'The exam could not be updated.';
+            }
+        });
     };
 
     c.form = {
@@ -54,7 +99,13 @@
         question_count: 10,
         duration: 30,
         passing_score: 70,
-        description: ''
+        description: '',
+        // Public by default; the toggle flips it to a private, owner-only exam.
+        is_public: true
+    };
+
+    c.toggleVisibility = function () {
+        c.form.is_public = !c.form.is_public;
     };
 
     /* ── Step navigation ─────────────────────────────────────── */
@@ -75,7 +126,8 @@
             question_count: 10,
             duration: 30,
             passing_score: 70,
-            description: ''
+            description: '',
+            is_public: true
         };
     };
 
@@ -106,6 +158,7 @@
         c.data.duration = c.form.duration;
         c.data.passing_score = c.form.passing_score;
         c.data.description = c.form.description;
+        c.data.is_public = c.form.is_public;
 
         c.server.update().then(function () {
             c.saving = false;
@@ -676,6 +729,84 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
   margin-top: 22px;
 }
 
+/* ── Visibility toggle ───────────────────────────────────── */
+.field-label {
+  display: block;
+  margin-bottom: 6px;
+  color: $eb-ink;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.visibility-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.vis-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  padding: 7px 18px 7px 7px;
+  border: 1px solid rgba(180, 83, 9, 0.4);
+  border-radius: 100px;
+  background: rgba(245, 158, 11, 0.07);
+  color: #b45309;
+  font-size: 13.5px;
+  font-weight: 800;
+  transition: border-color 0.3s ease, color 0.3s ease, background 0.3s ease;
+}
+
+.vis-switch.is-public {
+  border-color: rgba(4, 120, 87, 0.45);
+  background: rgba(16, 185, 129, 0.08);
+  color: #047857;
+}
+
+.vis-track {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  width: 52px;
+  height: 28px;
+  border-radius: 100px;
+  background: rgba(245, 158, 11, 0.32);
+  transition: background 0.3s ease;
+}
+
+.vis-switch.is-public .vis-track {
+  background: rgba(16, 185, 129, 0.32);
+}
+
+.vis-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #b45309;
+  color: #fff;
+  font-size: 10.5px;
+  box-shadow: 0 4px 10px -5px rgba(15, 27, 45, 0.9);
+  transition: transform 0.35s $eb-ease, background 0.3s ease;
+}
+
+.vis-switch.is-public .vis-knob {
+  transform: translateX(24px);
+  background: #047857;
+}
+
+.vis-hint {
+  flex: 1 1 220px;
+  margin-top: 0;
+}
+
 /* ── Upload zone ──────────────────────────────────────────── */
 .upload-zone {
   position: relative;
@@ -1075,6 +1206,67 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
   color: #b45309;
 }
 
+.recent-pill.is-public,
+.recent-pill.is-private {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.recent-pill.is-public {
+  background: rgba(91, 141, 239, 0.16);
+  color: $eb-accent-deep;
+}
+
+.recent-pill.is-private {
+  background: rgba(109, 40, 217, 0.14);
+  color: #6d28d9;
+}
+
+/* ── Activate / deactivate controls ──────────────────────── */
+.recent-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn-recent-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border: 1px solid rgba(15, 27, 45, 0.16);
+  border-radius: 100px;
+  background: #fff;
+  color: $eb-ink-soft;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  transition: border-color 0.25s ease, color 0.25s ease, background 0.25s ease,
+    transform 0.25s $eb-ease;
+}
+
+.btn-recent-action:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-recent-action:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.btn-recent-action.deactivate:hover:not(:disabled) {
+  border-color: rgba(185, 28, 28, 0.45);
+  background: rgba(220, 38, 38, 0.07);
+  color: #b91c1c;
+}
+
+.btn-recent-action.activate:hover:not(:disabled) {
+  border-color: rgba(4, 120, 87, 0.45);
+  background: rgba(16, 185, 129, 0.08);
+  color: #047857;
+}
+
 /* ── Motion &amp; responsive ──────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   .exam-builder *,
@@ -1104,8 +1296,14 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
   .field-grid {
     grid-template-columns: 1fr;
   }
-}
-</css>
+  .recent-actions {
+    width: 100%;
+  }
+  .btn-recent-action {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}</css>
         <data_table>sp_instance</data_table>
         <demo_data/>
         <description>Admin-only "Create your exam" tool. Collects exam name, number of questions and duration into an exam record, then imports questions and answers from an uploaded .xlsx sheet (Q. No., Question Type, Question, Option A-E, Correct Option).</description>
@@ -1127,6 +1325,7 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
     data.importResult = null;
     data.recentExams = [];
     data.discardError = '';
+    data.activateResult = null;
 
     // Hard gate: nothing below this line runs for a non-admin, and the template
     // renders nothing, so the module is invisible to candidates.
@@ -1167,6 +1366,8 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
                 name: '' + gr.getValue('name'),
                 owner_id: ownerId,
                 active: gr.getValue('active') === '1' || gr.getValue('active') === 'true',
+                is_public: importer.isPublicExam(gr),
+                can_manage: importer.canManageExam(gr),
                 duration: parseInt(gr.getValue('duration'), 10) || 0,
                 question_count: parseInt(gr.getValue('question_count'), 10) || 0,
                 bank_size: q.getRowCount(),
@@ -1183,7 +1384,8 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
             question_count: input.question_count,
             duration: input.duration,
             passing_score: input.passing_score,
-            description: input.description
+            description: input.description,
+            is_public: input.is_public
         });
         loadRecentExams(input && input.show_all);
         return;
@@ -1191,6 +1393,14 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
     if (input && input.action === 'import_sheet') {
         data.importResult = importer.importFromAttachment(input.exam_id, input.attachment_id, true);
+        loadRecentExams(input && input.show_all);
+        return;
+    }
+
+    if (input && input.action === 'set_exam_active') {
+        // The owner (or a security_admin) retires or republishes an exam. The
+        // script include re-checks ownership, so a forged exam id gets nowhere.
+        data.activateResult = importer.setExamActive(input.exam_id, input.make_active);
         loadRecentExams(input && input.show_all);
         return;
     }
@@ -1307,6 +1517,14 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
         <i class="fa fa-exclamation-triangle"></i> <span ng-bind="c.data.discardError"></span>
       </div>
 
+      <div class="builder-alert error" ng-if="c.activateError">
+        <i class="fa fa-exclamation-triangle"></i> <span ng-bind="c.activateError"></span>
+      </div>
+
+      <div class="builder-alert success" ng-if="c.activateNotice">
+        <i class="fa fa-check-circle"></i> <span ng-bind="c.activateNotice"></span>
+      </div>
+
       <!-- ══ Step 1: exam details ══ -->
       <div ng-if="c.step === 'details'" class="builder-body">
         <form name="examForm" ng-submit="c.saveDetails()" novalidate>
@@ -1341,6 +1559,30 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
             </div>
 
             <div class="field field-wide">
+              <span class="field-label" id="oepVisibilityLabel">Visibility</span>
+              <div class="visibility-row">
+                <button type="button"
+                        class="vis-switch"
+                        role="switch"
+                        aria-labelledby="oepVisibilityLabel"
+                        aria-checked="{{c.form.is_public}}"
+                        ng-class="{'is-public': c.form.is_public}"
+                        ng-click="c.toggleVisibility()">
+                  <span class="vis-track" aria-hidden="true">
+                    <span class="vis-knob">
+                      <i class="fa" ng-class="c.form.is_public ? 'fa-globe' : 'fa-lock'"></i>
+                    </span>
+                  </span>
+                  <span class="vis-state" ng-bind="c.form.is_public ? 'Public' : 'Private'"></span>
+                </button>
+                <span class="field-hint vis-hint"
+                      ng-bind="c.form.is_public
+                        ? 'Listed on the portal for everyone who signs in.'
+                        : 'Listed only for you and a security_admin.'"></span>
+              </div>
+            </div>
+
+            <div class="field field-wide">
               <label for="oepDescription">Description</label>
               <textarea id="oepDescription" class="form-control" rows="2"
                         ng-model="c.form.description"
@@ -1367,6 +1609,9 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
             <strong ng-bind="c.exam.duration"></strong> minutes, pass mark
             <strong ng-bind="c.exam.passing_score + '%'"></strong>.
             It stays inactive until questions are loaded.
+            <span ng-bind="c.exam.is_public
+              ? 'Once published, every portal user will see it.'
+              : 'Once published, only you and a security_admin will see it.'"></span>
           </div>
         </div>
 
@@ -1554,6 +1799,10 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
             <span class="recent-meta">
               <span class="recent-pill" ng-class="ex.active ? 'is-live' : 'is-draft'"
                     ng-bind="ex.active ? 'Active' : 'Inactive'"></span>
+              <span class="recent-pill" ng-class="ex.is_public ? 'is-public' : 'is-private'">
+                <i class="fa" ng-class="ex.is_public ? 'fa-globe' : 'fa-lock'"></i>
+                <span ng-bind="ex.is_public ? 'Public' : 'Private'"></span>
+              </span>
               <span ng-if="c.data.viewingAll && ex.owner_name">
                 <i class="fa fa-user"></i> <span ng-bind="ex.owner_name"></span>
               </span>
@@ -1562,6 +1811,29 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
               </span>
               <span><i class="fa fa-list-ol"></i> <span ng-bind="ex.bank_size"></span> in bank</span>
               <span><i class="fa fa-clock-o"></i> <span ng-bind="ex.duration"></span> min</span>
+            </span>
+
+            <span class="recent-actions" ng-if="ex.can_manage">
+              <button type="button"
+                      class="btn-recent-action deactivate"
+                      ng-if="ex.active"
+                      ng-click="c.setExamActive(ex, false)"
+                      ng-disabled="c.activatingId"
+                      title="Deactivate {{ex.name}} and remove it from the portal">
+                <i class="fa"
+                   ng-class="c.activatingId === ex.sys_id ? 'fa-spinner fa-spin' : 'fa-power-off'"></i>
+                Deactivate
+              </button>
+              <button type="button"
+                      class="btn-recent-action activate"
+                      ng-if="!ex.active"
+                      ng-click="c.setExamActive(ex, true)"
+                      ng-disabled="c.activatingId || !ex.bank_size"
+                      title="{{ex.bank_size ? 'Activate ' + ex.name + ' and list it on the portal' : 'Upload questions before activating this exam'}}">
+                <i class="fa"
+                   ng-class="c.activatingId === ex.sys_id ? 'fa-spinner fa-spin' : 'fa-play-circle'"></i>
+                Activate
+              </button>
             </span>
           </li>
         </ul>

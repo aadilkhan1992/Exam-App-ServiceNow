@@ -557,6 +557,12 @@ $oep-ease: cubic-bezier(0.22, 1, 0.36, 1);
     color: #6d28d9;
 }
 
+/* Only the owner (or a security admin) ever sees a private exam listed. */
+.exam-badge.private {
+    background: rgba(245, 158, 11, 0.16);
+    color: #b45309;
+}
+
 .badge-dot {
     width: 7px;
     height: 7px;
@@ -1059,8 +1065,7 @@ $oep-ease: cubic-bezier(0.22, 1, 0.36, 1);
     .quick-strip {
         grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
     }
-}
-</css>
+}</css>
         <data_table>sp_instance</data_table>
         <demo_data/>
         <description/>
@@ -1090,8 +1095,21 @@ $oep-ease: cubic-bezier(0.22, 1, 0.36, 1);
         return q.getRowCount();
     }
 
+    var importer = new ExamSheetImporter();
+    var userId = '' + gs.getUserID();
+    var seesEverything = importer.canSeeAllExams();
+
     var gr = new GlideRecord('x_2319667_online_0_exam');
+    // A deactivated exam never reaches the portal.
     gr.addQuery('active', true);
+    if (!seesEverything) {
+        // Public exams are listed for everyone who signs in; a private exam is
+        // listed only for the user who created it. Exams that predate the
+        // visibility flag carry no value and stay public.
+        var visible = gr.addQuery('is_public', true);
+        visible.addOrCondition('is_public', '');
+        visible.addOrCondition('owner', userId);
+    }
     gr.orderByDesc('sys_updated_on');
     gr.setLimit(20);
     gr.query();
@@ -1110,7 +1128,9 @@ $oep-ease: cubic-bezier(0.22, 1, 0.36, 1);
             bank_size: bankSize,
             question_count: served,
             randomized: served > 0 && served < bankSize,
-            ready: served > 0
+            ready: served > 0,
+            is_private: !importer.isPublicExam(gr),
+            is_mine: ('' + gr.getValue('owner')) === userId
         });
     }
 
@@ -1215,6 +1235,10 @@ $oep-ease: cubic-bezier(0.22, 1, 0.36, 1);
               <span class="exam-badge"><span class="badge-dot"></span> Available</span>
               <span class="exam-badge random" ng-if="exam.randomized">
                 <i class="fa fa-random"></i> Randomized
+              </span>
+              <span class="exam-badge private" ng-if="exam.is_private"
+                    title="Only you and a security admin can see this exam">
+                <i class="fa fa-lock"></i> Private
               </span>
             </div>
             <h3 class="exam-name" ng-bind="exam.name"></h3>

@@ -1923,6 +1923,17 @@ $oep-accent-deep: #2b4fd6;
     /* ── Submit action ───────────────────────────────────────── */
 
     if (input && input.action === 'submit_exam') {
+        // Re-check visibility on submit: a direct link cannot be used to post
+        // an attempt against a private or deactivated exam.
+        var submitExam = new GlideRecord('x_2319667_online_0_exam');
+        if (!submitExam.get(input.exam_id) || !new ExamSheetImporter().canSeeExam(submitExam)) {
+            data.submitResult = {
+                success: false,
+                error: 'This exam is no longer available to you.'
+            };
+            return;
+        }
+
         var isExempt = gs.hasRole('admin') || ('' + gs.getUserName()) === 'aadil.khan';
         var currentIP = '' + gs.getSession().getClientIP();
 
@@ -2038,6 +2049,14 @@ $oep-accent-deep: #2b4fd6;
 
     var examGr = new GlideRecord('x_2319667_online_0_exam');
     if (!examGr.get(data.examId)) {
+        data.examId = '';
+        return;
+    }
+
+    // A private exam, or one the owner has deactivated, is not openable through
+    // a shared link. Falling back to the empty exam id renders the "pick an
+    // exam" state rather than leaking the exam name.
+    if (!new ExamSheetImporter().canSeeExam(examGr)) {
         data.examId = '';
         return;
     }
