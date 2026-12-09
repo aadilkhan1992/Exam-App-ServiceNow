@@ -2333,8 +2333,15 @@ $oep-accent-deep: #2b4fd6;
         <button type="button" class="btn-nav-prev" ng-click="c.prevQuestion()" ng-disabled="!c.hasPrev()">
           <i class="fa fa-chevron-left"></i> Previous
         </button>
-        <button type="button" class="btn-nav-next" ng-click="c.nextQuestion()" ng-disabled="!c.hasNext()">
+        <button type="button" class="btn-nav-next" ng-click="c.nextQuestion()" ng-if="c.hasNext()">
           Next <i class="fa fa-chevron-right"></i>
+        </button>
+        <!-- On the last question Next has nowhere to go, so the dead button is
+             replaced by the submit action itself. -->
+        <button type="button" class="btn-nav-submit" ng-if="!c.hasNext()"
+                ng-click="c.askSubmit()" ng-disabled="c.submitting">
+          <i class="fa fa-paper-plane"></i>
+          <span ng-bind="c.reviewMode ? 'Finish review &amp; submit' : 'Submit Exam'"></span>
         </button>
       </div>
     </div>

@@ -94,18 +94,63 @@
         });
     };
 
-    c.form = {
-        exam_name: '',
-        question_count: 10,
-        duration: 30,
-        passing_score: 70,
-        description: '',
-        // Public by default; the toggle flips it to a private, owner-only exam.
-        is_public: true
-    };
+    function blankForm() {
+        return {
+            exam_name: '',
+            question_count: 10,
+            duration: 30,
+            passing_score: 70,
+            description: '',
+            // Public by default; the toggle flips it to a private, owner-only exam.
+            is_public: true
+        };
+    }
+
+    c.form = blankForm();
 
     c.toggleVisibility = function () {
         c.form.is_public = !c.form.is_public;
+    };
+
+    /* ── Step 1 mode: a brand new exam, or more questions for an existing one ── */
+
+    c.mode = 'new';
+    c.selectedExamId = '';
+
+    c.setMode = function (mode) {
+        if (c.mode === mode) return;
+        c.mode = mode;
+        c.errors = [];
+        if (mode === 'new') {
+            c.selectedExamId = '';
+            c.form = blankForm();
+        } else {
+            c.applyExistingExam();
+        }
+    };
+
+    c.existingExam = function () {
+        var list = (c.data && c.data.pickableExams) || [];
+        for (var i = 0; i < list.length; i++) {
+            if (list[i].sys_id === c.selectedExamId) return list[i];
+        }
+        return null;
+    };
+
+    // Prefills step 1 from the chosen exam, so its settings can be reviewed and
+    // adjusted in the same pass that adds more questions.
+    c.applyExistingExam = function () {
+        c.errors = [];
+        var exam = c.existingExam();
+        if (!exam) return;
+        c.form = {
+            exam_name: exam.name,
+            question_count: exam.question_count,
+            duration: exam.duration,
+            passing_score: exam.passing_score,
+            description: exam.description,
+            is_public: !!exam.is_public
+        };
     };
 
     /* ── Step navigation ─────────────────────────────────────── */
@@ -121,14 +166,9 @@
         c.fileError = '';
         c.exam = null;
         c.step = 'idle';
-        c.form = {
-            exam_name: '',
-            question_count: 10,
-            duration: 30,
-            passing_score: 70,
-            description: '',
-            is_public: true
-        };
+        c.mode = 'new';
+        c.selectedExamId = '';
+        c.form = blankForm();
     };
 
     c.toggleFormatGuide = function () {
@@ -140,6 +180,9 @@
     c.saveDetails = function () {
         c.errors = [];
 
+        if (c.mode === 'existing' && !c.selectedExamId) {
+            c.errors.push('Choose which of your exams the questions should be added to.');
+        }
         if (!c.form.exam_name || !('' + c.form.exam_name).trim()) {
             c.errors.push('Exam name is required.');
         }
@@ -152,7 +195,9 @@
         if (c.errors.length) return;
 
         c.saving = true;
-        c.data.action = 'create_exam';
+        // Reusing an exam updates it in place; otherwise a new record is created.
+        c.data.action = c.mode === 'existing' ? 'update_exam' : 'create_exam';
+        c.data.exam_id = c.mode === 'existing' ? c.selectedExamId : '';
         c.data.exam_name = c.form.exam_name;
         c.data.question_count = c.form.question_count;
         c.data.duration = c.form.duration;
@@ -168,7 +213,9 @@
                 c.exam = result;
                 c.step = 'upload';
             } else {
-                c.errors = (result && result.errors) || ['The exam could not be created.'];
+                c.errors =
+                    (result && result.errors) ||
+                    [c.mode === 'existing' ? 'The exam could not be updated.' : 'The exam could not be created.'];
             }
         });
     };
@@ -248,6 +295,8 @@
         c.data.action = 'import_sheet';
         c.data.exam_id = c.exam.exam_id;
         c.data.attachment_id = attachmentId;
+        // Append to the existing bank instead of replacing it.
+        c.data.append = c.mode === 'existing';
 
         c.server.update().then(function () {
             c.importing = false;
@@ -264,7 +313,9 @@
     /* ── Step 3: wrap up ─────────────────────────────────────── */
 
     c.discardExam = function () {
-        if (!c.exam || !c.exam.exam_id) {
+        // Only a brand-new draft is thrown away. An exam that already existed is
+        // left exactly as it was — backing out just leaves the builder.
+        if (c.mode === 'existing' || !c.exam || !c.exam.exam_id) {
             c.cancel();
             return;
         }
@@ -327,6 +378,7 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
 .exam-builder button:focus-visible,
 .exam-builder .upload-input:focus-visible + .upload-label,
 .exam-builder input:focus-visible,
+.exam-builder select:focus-visible,
 .exam-builder textarea:focus-visible {
   outline: 3px solid $eb-accent-deep;
   outline-offset: 2px;
@@ -709,6 +761,12 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
   transition: border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
+.field select.form-control {
+  height: auto;
+  background-color: #fff;
+  cursor: pointer;
+}
+
 .field .form-control:focus {
   border-color: $eb-accent;
   box-shadow: 0 0 0 3px rgba(91, 141, 239, 0.18);
@@ -727,6 +785,78 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
   flex-wrap: wrap;
   gap: 12px;
   margin-top: 22px;
+}
+
+/* ── New exam vs. existing exam picker ───────────────────── */
+.mode-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.mode-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid rgba(15, 27, 45, 0.14);
+  border-radius: 14px;
+  background: #fff;
+  text-align: left;
+  transition: border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease,
+    transform 0.25s $eb-ease;
+
+  &gt; .fa {
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: $eb-ink-soft;
+    font-size: 17px;
+    transition: color 0.25s ease;
+  }
+}
+
+.mode-option:hover:not(:disabled) {
+  border-color: rgba(43, 79, 214, 0.4);
+  transform: translateY(-1px);
+}
+
+.mode-option:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.mode-option.is-on {
+  border-color: $eb-accent-deep;
+  background: rgba(91, 141, 239, 0.08);
+  box-shadow: 0 10px 24px -18px rgba(43, 79, 214, 0.9);
+
+  &gt; .fa {
+    color: $eb-accent-deep;
+  }
+}
+
+.mode-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mode-title {
+  color: $eb-ink;
+  font-size: 13.5px;
+  font-weight: 800;
+}
+
+.mode-option.is-on .mode-title {
+  color: $eb-accent-deep;
+}
+
+.mode-desc {
+  color: $eb-ink-soft;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
 }
 
 /* ── Visibility toggle ───────────────────────────────────── */
@@ -1306,7 +1436,7 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }</css>
         <data_table>sp_instance</data_table>
         <demo_data/>
-        <description>Admin-only "Create your exam" tool. Collects exam name, number of questions and duration into an exam record, then imports questions and answers from an uploaded .xlsx sheet (Q. No., Question Type, Question, Option A-E, Correct Option).</description>
+        <description>Admin-only "Create your exam" tool. Step 1 either creates a new exam (name, questions asked, duration, pass mark, public or private visibility) or reuses one of the author's existing exams so the sheet is appended to its question bank. Step 2 imports questions and answers from an uploaded .xlsx sheet (Q. No., Question Type, Question, Option A-E, Correct Option). The exam list also lets an author deactivate or reactivate their own exams.</description>
         <docs/>
         <field_list/>
         <has_preview>false</has_preview>
@@ -1324,6 +1454,7 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
     data.createResult = null;
     data.importResult = null;
     data.recentExams = [];
+    data.pickableExams = [];
     data.discardError = '';
     data.activateResult = null;
 
@@ -1339,7 +1470,39 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
     data.isSecurityAdmin = importer.canSeeAllExams();
     data.currentUserName = '' + gs.getUserDisplayName();
 
+    // Exams this author may add more questions to. Deliberately independent of
+    // the security_admin "show all" toggle: you can only append to an exam you
+    // are allowed to manage, and the picker carries every field step 1 needs so
+    // selecting one prefills the form without another round trip.
+    function loadPickableExams() {
+        data.pickableExams = [];
+        var pick = new GlideRecord(data.examTable);
+        if (!data.isSecurityAdmin) {
+            pick.addQuery('owner', gs.getUserID());
+        }
+        pick.orderBy('name');
+        pick.setLimit(100);
+        pick.query();
+        while (pick.next()) {
+            if (!importer.canManageExam(pick)) continue;
+            var pickId = '' + pick.getUniqueValue();
+            data.pickableExams.push({
+                sys_id: pickId,
+                name: '' + pick.getValue('name'),
+                description: '' + (pick.getValue('description') || ''),
+                active: pick.getValue('active') === '1' || pick.getValue('active') === 'true',
+                is_public: importer.isPublicExam(pick),
+                duration: parseInt(pick.getValue('duration'), 10) || 0,
+                question_count: parseInt(pick.getValue('question_count'), 10) || 0,
+                passing_score: parseInt(pick.getValue('passing_score'), 10) || 70,
+                bank_size: importer.countActiveQuestions(pickId),
+                owner_name: pick.getValue('owner') ? '' + pick.getDisplayValue('owner') : ''
+            });
+        }
+    }
+
     function loadRecentExams(showAll) {
+        loadPickableExams();
         // Always default to the signed-in author's own exams. Only a security_admin
         // may opt into the full list, and only by explicitly asking for it.
         var viewAll = data.isSecurityAdmin && (showAll === true || showAll === 'true');
@@ -1391,8 +1554,26 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
         return;
     }
 
+    if (input && input.action === 'update_exam') {
+        // Reusing an exam that already exists: save any edited settings first,
+        // then step 2 appends its sheet to the bank the exam already has.
+        data.createResult = importer.updateExam(input.exam_id, {
+            name: input.exam_name,
+            question_count: input.question_count,
+            duration: input.duration,
+            passing_score: input.passing_score,
+            description: input.description,
+            is_public: input.is_public
+        });
+        loadRecentExams(input && input.show_all);
+        return;
+    }
+
     if (input && input.action === 'import_sheet') {
-        data.importResult = importer.importFromAttachment(input.exam_id, input.attachment_id, true);
+        // Append mode keeps the existing questions; the new-exam flow still
+        // replaces whatever a half-finished draft left behind.
+        var append = input.append === true || input.append === 'true';
+        data.importResult = importer.importFromAttachment(input.exam_id, input.attachment_id, !append);
         loadRecentExams(input && input.show_all);
         return;
     }
@@ -1481,7 +1662,8 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
         <div class="builder-head-text">
           <h3 class="builder-title">Exam Builder</h3>
           <p class="builder-sub">
-            Set up an exam, then bulk-load its questions and answers from a spreadsheet.
+            Set up a new exam — or pick one you already created — then bulk-load its
+            questions and answers from a spreadsheet.
           </p>
         </div>
         <button type="button" class="btn-create-exam" ng-click="c.start()" ng-if="c.step === 'idle'">
@@ -1528,13 +1710,66 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
       <!-- ══ Step 1: exam details ══ -->
       <div ng-if="c.step === 'details'" class="builder-body">
         <form name="examForm" ng-submit="c.saveDetails()" novalidate>
+          <div class="mode-picker" role="radiogroup" aria-label="Create a new exam or extend an existing one">
+            <button type="button"
+                    class="mode-option"
+                    role="radio"
+                    aria-checked="{{c.mode === 'new'}}"
+                    ng-class="{'is-on': c.mode === 'new'}"
+                    ng-click="c.setMode('new')">
+              <i class="fa fa-plus-circle" aria-hidden="true"></i>
+              <span class="mode-text">
+                <span class="mode-title">A new exam</span>
+                <span class="mode-desc">Name it and load its first question sheet.</span>
+              </span>
+            </button>
+            <button type="button"
+                    class="mode-option"
+                    role="radio"
+                    aria-checked="{{c.mode === 'existing'}}"
+                    ng-class="{'is-on': c.mode === 'existing'}"
+                    ng-click="c.setMode('existing')"
+                    ng-disabled="!c.data.pickableExams.length"
+                    title="{{c.data.pickableExams.length
+                      ? 'Add more questions to an exam you already created'
+                      : 'You have not created any exams to add questions to yet'}}">
+              <i class="fa fa-files-o" aria-hidden="true"></i>
+              <span class="mode-text">
+                <span class="mode-title">One of my existing exams</span>
+                <span class="mode-desc">Add more questions to a bank you already built.</span>
+              </span>
+            </button>
+          </div>
+
           <div class="field-grid">
+            <div class="field field-wide" ng-if="c.mode === 'existing'">
+              <label for="oepExistingExam">Which exam? <span class="req">*</span></label>
+              <select id="oepExistingExam"
+                      class="form-control"
+                      ng-model="c.selectedExamId"
+                      ng-change="c.applyExistingExam()"
+                      ng-options="px.sys_id as (px.name + ' — ' + px.bank_size + ' in bank' + (px.active ? '' : ' (inactive)')) for px in c.data.pickableExams">
+                <option value="">Select one of your exams</option>
+              </select>
+              <span class="field-hint" ng-if="!c.existingExam()">
+                Its current settings load below, ready to adjust.
+              </span>
+              <span class="field-hint" ng-if="c.existingExam()">
+                The sheet you upload next is added to the
+                <strong ng-bind="c.existingExam().bank_size"></strong> question(s) already in this
+                exam. Nothing existing is removed.
+              </span>
+            </div>
+
             <div class="field field-wide">
               <label for="oepExamName">Exam name <span class="req">*</span></label>
               <input type="text" id="oepExamName" class="form-control"
                      ng-model="c.form.exam_name" maxlength="40"
                      placeholder="e.g. CIS - CSDM Practice Exam" required />
-              <span class="field-hint">Up to 40 characters.</span>
+              <span class="field-hint" ng-if="c.mode === 'new'">Up to 40 characters.</span>
+              <span class="field-hint" ng-if="c.mode === 'existing'">
+                Up to 40 characters. Changing this renames the existing exam.
+              </span>
             </div>
 
             <div class="field">
@@ -1604,11 +1839,16 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
         <div class="builder-alert success">
           <i class="fa fa-check-circle"></i>
           <div>
-            <strong ng-bind="c.exam.name"></strong> was saved.
+            <strong ng-bind="c.exam.name"></strong>
+            <span ng-bind="c.exam.existing ? 'is ready for more questions.' : 'was saved.'"></span>
             Asking <strong ng-bind="c.exam.question_count || 'all'"></strong> question(s),
             <strong ng-bind="c.exam.duration"></strong> minutes, pass mark
             <strong ng-bind="c.exam.passing_score + '%'"></strong>.
-            It stays inactive until questions are loaded.
+            <span ng-if="!c.exam.existing">It stays inactive until questions are loaded.</span>
+            <span ng-if="c.exam.existing">
+              Its bank already holds <strong ng-bind="c.exam.bank_size"></strong> question(s) —
+              the sheet below is added to them.
+            </span>
             <span ng-bind="c.exam.is_public
               ? 'Once published, every portal user will see it.'
               : 'Once published, only you and a security_admin will see it.'"></span>
@@ -1697,11 +1937,15 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
         <div class="builder-actions">
           <button type="button" class="btn-builder-primary" ng-click="c.uploadAndImport()" ng-disabled="c.importing">
-            <span ng-if="!c.importing"><i class="fa fa-cloud-upload"></i> Upload &amp; create questions</span>
+            <span ng-if="!c.importing">
+              <i class="fa fa-cloud-upload"></i>
+              <span ng-bind="c.exam.existing ? 'Upload &amp; add questions' : 'Upload &amp; create questions'"></span>
+            </span>
             <span ng-if="c.importing"><i class="fa fa-spinner fa-spin"></i> Importing...</span>
           </button>
           <button type="button" class="btn-builder-ghost" ng-click="c.discardExam()" ng-disabled="c.importing">
-            <i class="fa fa-trash-o"></i> Discard this exam
+            <i class="fa" ng-class="c.exam.existing ? 'fa-times' : 'fa-trash-o'"></i>
+            <span ng-bind="c.exam.existing ? 'Cancel — leave this exam unchanged' : 'Discard this exam'"></span>
           </button>
         </div>
 
@@ -1724,13 +1968,24 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
         <div class="done-hero">
           <div class="done-icon"><i class="fa fa-check-circle"></i></div>
           <h4 ng-bind="c.data.importResult.exam_name"></h4>
-          <p class="done-sub">Exam created and published.</p>
+          <p class="done-sub" ng-if="!c.data.importResult.appended">Exam created and published.</p>
+          <p class="done-sub" ng-if="c.data.importResult.appended && c.data.importResult.active">
+            Questions added to the existing exam.
+          </p>
+          <p class="done-sub" ng-if="c.data.importResult.appended && !c.data.importResult.active">
+            Questions added. This exam is deactivated, so activate it when you want it back on the portal.
+          </p>
         </div>
 
         <div class="done-stats">
           <div class="done-stat">
             <span class="done-stat-value" ng-bind="c.data.importResult.questions_created"></span>
-            <span class="done-stat-label">Questions created</span>
+            <span class="done-stat-label"
+                  ng-bind="c.data.importResult.appended ? 'Questions added' : 'Questions created'"></span>
+          </div>
+          <div class="done-stat" ng-if="c.data.importResult.appended">
+            <span class="done-stat-value" ng-bind="c.data.importResult.bank_size"></span>
+            <span class="done-stat-label">Total in bank</span>
           </div>
           <div class="done-stat">
             <span class="done-stat-value" ng-bind="c.data.importResult.answers_created"></span>
