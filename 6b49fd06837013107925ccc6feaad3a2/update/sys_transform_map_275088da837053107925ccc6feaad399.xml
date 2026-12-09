@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_transform_map">
+    <sys_transform_map action="INSERT_OR_UPDATE">
+        <active>true</active>
+        <copy_empty_fields>false</copy_empty_fields>
+        <create_new_record_on_empty_coalesce_fields>false</create_new_record_on_empty_coalesce_fields>
+        <enforce_mandatory_fields>No</enforce_mandatory_fields>
+        <name>Medical question import</name>
+        <order>100</order>
+        <run_business_rules>false</run_business_rules>
+        <run_script>false</run_script>
+        <script><![CDATA[(function transformRow(source, target, map, log, isUpdate) {
+
+ var choices = [source.u_option_a, source.u_option_b, source.u_option_c, source.u_option_d];
+    for (var i in choices) {
+
+        var gr = new GlideRecord("x_2319667_online_0_answer");
+        gr.initialize();
+        gr.answer_text = source.u_option_a;
+        gr.question = target;
+		gr.order = i+1;
+        if (source.u_correct_option.toLowerCase() == 'a' && i == 0)
+            gr.is_correct = true;
+        else if (source.u_correct_option.toLowerCase() == 'b' && i == 1)
+            gr.is_correct = true;
+        else if (source.u_correct_option.toLowerCase() == 'c' && i == 2)
+            gr.is_correct = true;
+        else if (source.u_correct_option.toLowerCase() == 'd' && i == 3)
+            gr.is_correct = true;
+        else
+            gr.is_correct = false;
+
+        gr.insert();
+    }
+	target.question_text = source.u_subject +" - "+ source.u_question;
+	target.exam = "0564359c55634169a46a19b63624b7a7";
+	
+})(source, target, map, log, action === "update");]]></script>
+        <source_table>x_2319667_online_0_examquestions</source_table>
+        <sys_class_name>sys_transform_map</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-11-28 16:02:07</sys_created_on>
+        <sys_id>275088da837053107925ccc6feaad399</sys_id>
+        <sys_mod_count>6</sys_mod_count>
+        <sys_name>Medical question import</sys_name>
+        <sys_package display_value="Online Exam Portal" source="x_2319667_online_0">6b49fd06837013107925ccc6feaad3a2</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Online Exam Portal">6b49fd06837013107925ccc6feaad3a2</sys_scope>
+        <sys_update_name>sys_transform_map_275088da837053107925ccc6feaad399</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-11-29 05:07:04</sys_updated_on>
+        <target_table>x_2319667_online_0_question</target_table>
+    </sys_transform_map>
+</record_update>

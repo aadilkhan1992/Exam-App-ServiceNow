@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="cmdb_health_config">
+    <cmdb_health_config action="DELETE">
+        <active_record_condition table="cmdb_ci_computer">sys_updated_onONLast 60 days@javascript:gs.beginningOfLast60Days()@javascript:gs.endOfLast60Days()<item endquery="false" field="sys_updated_on" goto="false" newquery="false" operator="ON" or="false" value="Last 60 days@javascript:gs.beginningOfLast60Days()@javascript:gs.endOfLast60Days()"/>
+        </active_record_condition>
+        <applies_to>cmdb_ci_computer</applies_to>
+        <metric display_value="Staleness">d4772b5137130200f212cc028e41f16c</metric>
+        <sys_class_name>cmdb_health_config</sys_class_name>
+        <sys_created_by>aadil.khan</sys_created_by>
+        <sys_created_on>2026-12-06 00:40:53</sys_created_on>
+        <sys_domain>global</sys_domain>
+        <sys_domain_path>/</sys_domain_path>
+        <sys_id>141bf9ac83c193507925ccc6feaad362</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>cmdb_ci_computer</sys_name>
+        <sys_overrides/>
+        <sys_package display_value="Online Exam Portal" source="x_2319667_online_0">6b49fd06837013107925ccc6feaad3a2</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Online Exam Portal">6b49fd06837013107925ccc6feaad3a2</sys_scope>
+        <sys_update_name>cmdb_health_config_141bf9ac83c193507925ccc6feaad362</sys_update_name>
+        <sys_updated_by>aadil.khan</sys_updated_by>
+        <sys_updated_on>2026-12-06 00:40:53</sys_updated_on>
+    </cmdb_health_config>
+    <sys_update_version action="INSERT_OR_UPDATE">
+        <action>DELETE</action>
+        <application display_value="Online Exam Portal">6b49fd06837013107925ccc6feaad3a2</application>
+        <file_path/>
+        <instance_id>94e233be3ba817d416e44a8aa4e45a7a</instance_id>
+        <instance_name>dev487364</instance_name>
+        <merge_base/>
+        <name>cmdb_health_config_141bf9ac83c193507925ccc6feaad362</name>
+        <payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="cmdb_health_config"><cmdb_health_config action="INSERT_OR_UPDATE"><active_record_condition table="cmdb_ci_computer">sys_updated_onONLast 60 days@javascript:gs.beginningOfLast60Days()@javascript:gs.endOfLast60Days()<item endquery="false" field="sys_updated_on" goto="false" newquery="false" operator="ON" or="false" value="Last 60 days@javascript:gs.beginningOfLast60Days()@javascript:gs.endOfLast60Days()"/></active_record_condition><applies_to>cmdb_ci_computer</applies_to><metric display_value="Staleness">d4772b5137130200f212cc028e41f16c</metric><sys_class_name>cmdb_health_config</sys_class_name><sys_created_by>aadil.khan</sys_created_by><sys_created_on>2026-12-06 00:40:53</sys_created_on><sys_domain>global</sys_domain><sys_domain_path>/</sys_domain_path><sys_id>141bf9ac83c193507925ccc6feaad362</sys_id><sys_mod_count>0</sys_mod_count><sys_name>cmdb_ci_computer</sys_name><sys_overrides/><sys_package display_value="Online Exam Portal" source="x_2319667_online_0">6b49fd06837013107925ccc6feaad3a2</sys_package><sys_policy/><sys_scope display_value="Online Exam Portal">6b49fd06837013107925ccc6feaad3a2</sys_scope><sys_update_name>cmdb_health_config_141bf9ac83c193507925ccc6feaad362</sys_update_name><sys_updated_by>aadil.khan</sys_updated_by><sys_updated_on>2026-12-06 00:40:53</sys_updated_on></cmdb_health_config></record_update>]]></payload>
+        <payload_hash>2121413658</payload_hash>
+        <record_name>cmdb_ci_computer</record_name>
+        <reverted_from/>
+        <source>6749fd06837013107925ccc6feaad3ea</source>
+        <source_table>sys_update_set</source_table>
+        <state>previous</state>
+        <sys_created_by>aadil.khan</sys_created_by>
+        <sys_created_on>2026-12-06 00:40:53</sys_created_on>
+        <sys_id>101b71ec83c193507925ccc6feaad30a</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_recorded_at>1a248cbeb890000001</sys_recorded_at>
+        <sys_updated_by>aadil.khan</sys_updated_by>
+        <sys_updated_on>2026-12-06 00:40:53</sys_updated_on>
+        <type>CMDB Health Configuration</type>
+        <update_guid>9c1b71ec0ec19350e4fda3e86a529508</update_guid>
+        <update_guid_history>9c1b71ec0ec19350e4fda3e86a529508:2121413658</update_guid_history>
+    </sys_update_version>
+    <sys_metadata_delete action="INSERT_OR_UPDATE">
+        <sys_audit_delete display_value="">844bb5ec83c193507925ccc6feaad35d</sys_audit_delete>
+        <sys_class_name>sys_metadata_delete</sys_class_name>
+        <sys_created_by>aadil.khan</sys_created_by>
+        <sys_created_on>2026-12-06 00:41:40</sys_created_on>
+        <sys_db_object display_value="" name="cmdb_health_config">cmdb_health_config</sys_db_object>
+        <sys_id>0bc736ed7ee04c3aab567515cd202479</sys_id>
+        <sys_metadata>141bf9ac83c193507925ccc6feaad362</sys_metadata>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>cmdb_ci_computer</sys_name>
+        <sys_package display_value="Online Exam Portal" source="x_2319667_online_0">6b49fd06837013107925ccc6feaad3a2</sys_package>
+        <sys_parent/>
+        <sys_policy/>
+        <sys_scope display_value="Online Exam Portal">6b49fd06837013107925ccc6feaad3a2</sys_scope>
+        <sys_scope_delete display_value="">607b827263674f48ae3d5bf87c5d7fb9</sys_scope_delete>
+        <sys_update_name>cmdb_health_config_141bf9ac83c193507925ccc6feaad362</sys_update_name>
+        <sys_update_version display_value="cmdb_health_config_141bf9ac83c193507925ccc6feaad362">101b71ec83c193507925ccc6feaad30a</sys_update_version>
+        <sys_updated_by>aadil.khan</sys_updated_by>
+        <sys_updated_on>2026-12-06 00:41:40</sys_updated_on>
+    </sys_metadata_delete>
+</record_update>

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sn_cmdb_ws_dm_certification_policy">
+    <sn_cmdb_ws_dm_certification_policy action="INSERT_OR_UPDATE">
+        <after_task_script/>
+        <allow_empty_fields>true</allow_empty_fields>
+        <allow_field_updates>true</allow_field_updates>
+        <archive_for_days>0</archive_for_days>
+        <assignee>managed_by_group</assignee>
+        <certification_fields>serial_number</certification_fields>
+        <cmdb_policy_type display_value="Certification">fe2a16b3436031106d8a8ef0dab8f2ff</cmdb_policy_type>
+        <description>Test</description>
+        <display_fields>mac_address</display_fields>
+        <encoded_query table="cmdb_ci_computer">serial_numberISEMPTY<item endquery="false" field="serial_number" goto="false" newquery="false" operator="ISEMPTY" or="false" value=""/>
+        </encoded_query>
+        <execute_after_task_script>false</execute_after_task_script>
+        <instructions/>
+        <ledger_table/>
+        <name>Test</name>
+        <needs_review>false</needs_review>
+        <policy_execution_job display_value="Test Policy Processor">d9a93e2083c993507925ccc6feaad316</policy_execution_job>
+        <skip_task_creation>false</skip_task_creation>
+        <subflow/>
+        <sys_class_name>sn_cmdb_ws_dm_certification_policy</sys_class_name>
+        <sys_created_by>aadil.khan</sys_created_by>
+        <sys_created_on>2026-12-06 05:11:42</sys_created_on>
+        <sys_domain>global</sys_domain>
+        <sys_id>1b09baec838993507925ccc6feaad3cc</sys_id>
+        <sys_mod_count>8</sys_mod_count>
+        <sys_name>Test</sys_name>
+        <sys_package display_value="Online Exam Portal" source="x_2319667_online_0">6b49fd06837013107925ccc6feaad3a2</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Online Exam Portal">6b49fd06837013107925ccc6feaad3a2</sys_scope>
+        <sys_update_name>sn_cmdb_ws_dm_certification_policy_1b09baec838993507925ccc6feaad3cc</sys_update_name>
+        <sys_updated_by>aadil.khan</sys_updated_by>
+        <sys_updated_on>2026-12-06 05:14:17</sys_updated_on>
+        <table>cmdb_ci_computer</table>
+        <task_assignment_type>user_group_field</task_assignment_type>
+        <task_due_in_days>1</task_due_in_days>
+        <task_management_field_path>managed_by_group</task_management_field_path>
+        <task_management_group/>
+        <task_management_user/>
+        <unassigned_task_actions>create_task_assigned_to_group</unassigned_task_actions>
+        <unassigned_task_assignment name="Change Management" unassigned_task_assignment_type="sys_user_group">a715cd759f2002002920bde8132e7018</unassigned_task_assignment>
+        <unassigned_task_assignment_type>sys_user_group</unassigned_task_assignment_type>
+        <user/>
+        <user_group/>
+        <work_notes/>
+    </sn_cmdb_ws_dm_certification_policy>
+</record_update>

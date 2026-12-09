@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update>
+    <sys_ui_section caption="Answer Choice Details" section_id="4c77208713fc462fa1a2a3658125d52f" sys_domain="global" table="x_2319667_online_0_answer" version="3" view="">
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>.begin_split</element>
+            <position>0</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-11-28 08:26:43</sys_created_on>
+            <sys_id>31fec4227d4e4d9cb08aa55a8e2d4b1d</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Answer Choice Details" display_value="Answer Choice Details" name="x_2319667_online_0_answer" sys_domain="global" view="Default view">4c77208713fc462fa1a2a3658125d52f</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-11-28 08:26:43</sys_updated_on>
+            <sys_user/>
+            <type>.begin_split</type>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>question</element>
+            <position>1</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-11-28 08:26:43</sys_created_on>
+            <sys_id>008768ebbb374355a1c4fb40abf81bff</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Answer Choice Details" display_value="Answer Choice Details" name="x_2319667_online_0_answer" sys_domain="global" view="Default view">4c77208713fc462fa1a2a3658125d52f</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-11-28 08:26:43</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>answer_text</element>
+            <position>2</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-11-28 08:26:43</sys_created_on>
+            <sys_id>9a2ce110ba3242c6adc32272892ba35e</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Answer Choice Details" display_value="Answer Choice Details" name="x_2319667_online_0_answer" sys_domain="global" view="Default view">4c77208713fc462fa1a2a3658125d52f</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-11-28 08:26:43</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>.split</element>
+            <position>3</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-11-28 08:26:43</sys_created_on>
+            <sys_id>3888f818948c4cf4b8116a691c328adc</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Answer Choice Details" display_value="Answer Choice Details" name="x_2319667_online_0_answer" sys_domain="global" view="Default view">4c77208713fc462fa1a2a3658125d52f</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-11-28 08:26:43</sys_updated_on>
+            <sys_user/>
+            <type>.split</type>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>is_correct</element>
+            <position>4</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-11-28 08:26:43</sys_created_on>
+            <sys_id>af46219e6e3c403ca43a0e1e9b62a667</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Answer Choice Details" display_value="Answer Choice Details" name="x_2319667_online_0_answer" sys_domain="global" view="Default view">4c77208713fc462fa1a2a3658125d52f</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-11-28 08:26:43</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>order</element>
+            <position>5</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-11-28 08:26:43</sys_created_on>
+            <sys_id>06db311f210f4e3480633fc9365706c6</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Answer Choice Details" display_value="Answer Choice Details" name="x_2319667_online_0_answer" sys_domain="global" view="Default view">4c77208713fc462fa1a2a3658125d52f</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-11-28 08:26:43</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>.end_split</element>
+            <position>6</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-11-28 08:26:43</sys_created_on>
+            <sys_id>9ea0e2f44d2a41e789304f329c2e3891</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Answer Choice Details" display_value="Answer Choice Details" name="x_2319667_online_0_answer" sys_domain="global" view="Default view">4c77208713fc462fa1a2a3658125d52f</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-11-28 08:26:43</sys_updated_on>
+            <sys_user/>
+            <type>.end_split</type>
+        </sys_ui_element>
+        <sys_ui_section action="INSERT_OR_UPDATE">
+            <caption>Answer Choice Details</caption>
+            <header>false</header>
+            <name>x_2319667_online_0_answer</name>
+            <roles/>
+            <sys_class_name>sys_ui_section</sys_class_name>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-11-28 06:14:34</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_id>4c77208713fc462fa1a2a3658125d52f</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_name>x_2319667_online_0_answer</sys_name>
+            <sys_overrides/>
+            <sys_package display_value="Online Exam Portal" source="x_2319667_online_0">6b49fd06837013107925ccc6feaad3a2</sys_package>
+            <sys_policy/>
+            <sys_scope display_value="Online Exam Portal">6b49fd06837013107925ccc6feaad3a2</sys_scope>
+            <sys_update_name>sys_ui_section_4c77208713fc462fa1a2a3658125d52f</sys_update_name>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-11-28 06:14:34</sys_updated_on>
+            <sys_user/>
+            <title>false</title>
+            <view display_value="Default view" name="NULL">Default view</view>
+            <view_name/>
+        </sys_ui_section>
+    </sys_ui_section>
+</record_update>

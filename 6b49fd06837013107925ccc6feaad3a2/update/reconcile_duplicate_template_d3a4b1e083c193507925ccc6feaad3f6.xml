@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="reconcile_duplicate_template">
+    <reconcile_duplicate_template action="INSERT_OR_UPDATE">
+        <advanced>false</advanced>
+        <allow_master_ci_null_update>true</allow_master_ci_null_update>
+        <allow_null_attribute_update>false</allow_null_attribute_update>
+        <auto_resolve>false</auto_resolve>
+        <conditions table="cmdb_ci_computer">ref_cmdb_ci_pc_hardware.mac_addressISNOTEMPTY^serial_numberISNOTEMPTY<item endquery="false" field="ref_cmdb_ci_pc_hardware.mac_address" goto="false" newquery="false" operator="ISNOTEMPTY" or="false" value=""/>
+            <item endquery="false" field="serial_number" goto="false" newquery="false" operator="ISNOTEMPTY" or="false" value=""/>
+        </conditions>
+        <description>Duplicate computers found by serial number or the MAC address</description>
+        <duplicate_ci_action>delete</duplicate_ci_action>
+        <duplicate_ci_updates/>
+        <is_ai>false</is_ai>
+        <library display_value="Duplicate Computers">02a3716083c193507925ccc6feaad323</library>
+        <master_ci_option>newest_updated</master_ci_option>
+        <merge_related_items>default</merge_related_items>
+        <merge_relations>all</merge_relations>
+        <most_related_items_merge_attributes/>
+        <most_relations_merge_attributes/>
+        <name>Duplicate computers</name>
+        <newest_updated_merge_attributes>assigned_to,asset_tag,ram,po_number,ip_address,os</newest_updated_merge_attributes>
+        <oldest_created_merge_attributes/>
+        <schedule/>
+        <script><![CDATA[/**  * Script to generate an array of de-duplication task sys_ids that will be assigned to the current template.  * To be applicable, your script must return a valid array of de-duplication task (reconcile_duplicate_task) sys_ids  */ (function() {     // Add your code here     return null; })();]]></script>
+        <state>published</state>
+        <sys_class_name>reconcile_duplicate_template</sys_class_name>
+        <sys_created_by>aadil.khan</sys_created_by>
+        <sys_created_on>2026-12-06 00:12:58</sys_created_on>
+        <sys_domain>global</sys_domain>
+        <sys_domain_path>/</sys_domain_path>
+        <sys_id>d3a4b1e083c193507925ccc6feaad3f6</sys_id>
+        <sys_mod_count>3</sys_mod_count>
+        <sys_name>Duplicate computers</sys_name>
+        <sys_package display_value="Online Exam Portal" source="x_2319667_online_0">6b49fd06837013107925ccc6feaad3a2</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Online Exam Portal">6b49fd06837013107925ccc6feaad3a2</sys_scope>
+        <sys_update_name>reconcile_duplicate_template_d3a4b1e083c193507925ccc6feaad3f6</sys_update_name>
+        <sys_updated_by>aadil.khan</sys_updated_by>
+        <sys_updated_on>2026-12-06 00:14:58</sys_updated_on>
+        <table>cmdb_ci_computer</table>
+        <task_condition_table>reconcile_duplicate_task_data</task_condition_table>
+        <task_conditions table="reconcile_duplicate_task_data">category=class^keyINSTANCEOFcmdb_ci_computer<item endquery="false" field="category" goto="false" newquery="false" operator="=" or="false" value="class"/>
+            <item endquery="false" field="key" goto="false" newquery="false" operator="INSTANCEOF" or="false" value="cmdb_ci_computer"/>
+        </task_conditions>
+    </reconcile_duplicate_template>
+</record_update>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?><database>
+    <element attributes="enforce_dot_walk_cross_scope_access=true" db_object_id="9f46da10d46f4ebf99d24986f3779d5e" label="Question" name="x_2319667_online_0_question" type="collection">
+        <element label="Active" max_length="40" name="active" type="boolean"/>
+        <element default="1" label="Points" max_length="40" name="points" type="integer"/>
+        <element default="1" label="Order" max_length="40" name="order" type="integer"/>
+        <element label="Exam" mandatory="true" max_length="32" name="exam" reference="x_2319667_online_0_exam" type="reference"/>
+        <element display="true" label="Question Text" mandatory="true" max_length="4000" name="question_text" type="multi_two_lines"/>
+        <index name="index">
+            <element name="exam"/>
+        </index>
+        <index name="index2">
+            <element name="question_text"/>
+        </index>
+    </element>
+</database>

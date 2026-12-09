@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_transform_script">
+    <sys_transform_script action="INSERT_OR_UPDATE">
+        <active>true</active>
+        <map display_value="GK transform">b6253e1e837493107925ccc6feaad304</map>
+        <order>100</order>
+        <script><![CDATA[(function runTransformScript(source, map, log, target /*undefined onStart*/ ) {
+
+    var choices = [
+        source.getValue('u_option_a'),
+        source.getValue('u_option_b'),
+        source.getValue('u_option_c'),
+        source.getValue('u_option_d')
+    ];
+    
+    var letters = ['a', 'b', 'c', 'd'];
+    var correctOption = (source.getValue('u_correct_option') || '').toLowerCase().trim();
+
+    for (var i = 0; i < choices.length; i++) {
+        // Skip empty options just in case a question only has 2 or 3 choices
+        if (!choices[i]) continue;
+
+        var gr = new GlideRecord('x_2319667_online_0_answer');
+        gr.initialize();
+        gr.setValue('answer_text', choices[i]);
+        gr.setValue('question', target.getUniqueValue());
+        gr.setValue('order', i + 1);
+        gr.setValue('is_correct', correctOption === letters[i]);
+        gr.insert();
+    }
+
+})(source, map, log, target);]]></script>
+        <sys_class_name>sys_transform_script</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-11-29 05:10:39</sys_created_on>
+        <sys_id>fb957e9e837493107925ccc6feaad3c0</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>onAfter</sys_name>
+        <sys_package display_value="Online Exam Portal" source="x_2319667_online_0">6b49fd06837013107925ccc6feaad3a2</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Online Exam Portal">6b49fd06837013107925ccc6feaad3a2</sys_scope>
+        <sys_update_name>sys_transform_script_fb957e9e837493107925ccc6feaad3c0</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-11-29 05:10:39</sys_updated_on>
+        <when>onAfter</when>
+    </sys_transform_script>
+</record_update>

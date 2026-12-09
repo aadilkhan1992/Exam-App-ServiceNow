@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_transform_script">
+    <sys_transform_script action="INSERT_OR_UPDATE">
+        <active>true</active>
+        <map display_value="cis_df_transform">67902b2683f417107925ccc6feaad320</map>
+        <order>100</order>
+        <script><![CDATA[(function runTransformScript(source, map, log, target /*undefined onStart*/ ) {
+
+    var subject = source.getValue('u_subject') || '';
+    var question = source.getValue('u_question') || '';
+
+    target.setValue('question_text', subject + ' - ' + question);
+    target.setValue('exam', '927123a683f417107925ccc6feaad3b7');
+	target.active = true;
+	//target.order = source.getRowNumber() - 1;
+	
+})(source, map, log, target);]]></script>
+        <sys_class_name>sys_transform_script</sys_class_name>
+        <sys_created_by>aadil.khan</sys_created_by>
+        <sys_created_on>2026-11-30 02:58:15</sys_created_on>
+        <sys_id>28e0236683f417107925ccc6feaad369</sys_id>
+        <sys_mod_count>4</sys_mod_count>
+        <sys_name>onBefore</sys_name>
+        <sys_package display_value="Online Exam Portal" source="x_2319667_online_0">6b49fd06837013107925ccc6feaad3a2</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Online Exam Portal">6b49fd06837013107925ccc6feaad3a2</sys_scope>
+        <sys_update_name>sys_transform_script_28e0236683f417107925ccc6feaad369</sys_update_name>
+        <sys_updated_by>aadil.khan</sys_updated_by>
+        <sys_updated_on>2026-12-01 19:57:48</sys_updated_on>
+        <when>onBefore</when>
+    </sys_transform_script>
+</record_update>

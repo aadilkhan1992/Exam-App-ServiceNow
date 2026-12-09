@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_properties">
+    <sys_properties action="INSERT_OR_UPDATE">
+        <choices/>
+        <description>Home page for exam_user role (full name) - Online Exam Portal</description>
+        <ignore_cache>false</ignore_cache>
+        <is_private>false</is_private>
+        <name>glide.login.home.x_2319667_online_0.exam_user</name>
+        <read_roles/>
+        <suffix/>
+        <sys_class_name>sys_properties</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-11-28 07:47:50</sys_created_on>
+        <sys_id>ec101e0a833413107925ccc6feaad3cc</sys_id>
+        <sys_mod_count>1</sys_mod_count>
+        <sys_name>glide.login.home.x_2319667_online_0.exam_user</sys_name>
+        <sys_package display_value="Online Exam Portal" source="x_2319667_online_0">6b49fd06837013107925ccc6feaad3a2</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Online Exam Portal">6b49fd06837013107925ccc6feaad3a2</sys_scope>
+        <sys_update_name>sys_properties_ec101e0a833413107925ccc6feaad3cc</sys_update_name>
+        <sys_updated_by>aadil.khan</sys_updated_by>
+        <sys_updated_on>2026-11-28 14:22:56</sys_updated_on>
+        <type>string</type>
+        <value>/x_2319667_online_0?id=x_2319667_online_0_home</value>
+        <write_roles/>
+    </sys_properties>
+    <sys_translated_text action="delete_multiple" query="documentkey=ec101e0a833413107925ccc6feaad3cc"/>
+</record_update>

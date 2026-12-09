@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sc_catalog_view_mtom">
+    <sc_catalog_view_mtom action="INSERT_OR_UPDATE">
+        <default>true</default>
+        <sc_catalog display_value="Business Service Catalog">dbf7b8788349d3507925ccc6feaad3b6</sc_catalog>
+        <sys_class_name>sc_catalog_view_mtom</sys_class_name>
+        <sys_created_by>aadil.khan</sys_created_by>
+        <sys_created_on>2026-12-06 14:27:05</sys_created_on>
+        <sys_id>cb2830b88349d3507925ccc6feaad3a8</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>Business Service Catalog.catalog_business_service_catalog</sys_name>
+        <sys_package display_value="Online Exam Portal" source="x_2319667_online_0">6b49fd06837013107925ccc6feaad3a2</sys_package>
+        <sys_policy/>
+        <sys_portal_page display_value="catalog_business_service_catalog">8f2830b88349d3507925ccc6feaad3a5</sys_portal_page>
+        <sys_scope display_value="Online Exam Portal">6b49fd06837013107925ccc6feaad3a2</sys_scope>
+        <sys_update_name>sc_catalog_view_mtom_cb2830b88349d3507925ccc6feaad3a8</sys_update_name>
+        <sys_updated_by>aadil.khan</sys_updated_by>
+        <sys_updated_on>2026-12-06 14:27:05</sys_updated_on>
+    </sc_catalog_view_mtom>
+</record_update>
