@@ -1,0 +1,1523 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sp_widget">
+    <sp_widget action="INSERT_OR_UPDATE">
+        <category>custom</category>
+        <client_script><![CDATA[api.controller = function ($http, $scope) {
+    var c = this;
+
+    // 'idle' -> 'details' -> 'upload' -> 'done'
+    c.step = 'idle';
+    c.saving = false;
+    c.importing = false;
+    c.errors = [];
+    c.fileName = '';
+    c.fileError = '';
+    c.exam = null;
+    c.showFormatGuide = false;
+
+    // Starts shrunken on page load; the Admin tools logo toggles it.
+    c.expanded = false;
+
+    // DOM ids unique to this widget instance, so the file input can be read
+    // without a custom Angular file directive and the panel can be referenced
+    // by aria-controls.
+    var uid = Math.random().toString(36).slice(2, 10);
+    c.fileInputId = 'oepExamSheet_' + uid;
+    c.panelId = 'oepBuilderPanel_' + uid;
+
+    c.toggleExpanded = function () {
+        c.expanded = !c.expanded;
+        if (!c.expanded) {
+            // Collapsing clears transient messages so they do not reappear stale.
+            c.errors = [];
+            c.fileError = '';
+        }
+    };
+
+    c.form = {
+        exam_name: '',
+        question_count: 10,
+        duration: 30,
+        passing_score: 70,
+        description: ''
+    };
+
+    /* ── Step navigation ─────────────────────────────────────── */
+
+    c.start = function () {
+        c.errors = [];
+        c.step = 'details';
+    };
+
+    c.cancel = function () {
+        c.errors = [];
+        c.fileName = '';
+        c.fileError = '';
+        c.exam = null;
+        c.step = 'idle';
+        c.form = {
+            exam_name: '',
+            question_count: 10,
+            duration: 30,
+            passing_score: 70,
+            description: ''
+        };
+    };
+
+    c.toggleFormatGuide = function () {
+        c.showFormatGuide = !c.showFormatGuide;
+    };
+
+    /* ── Step 1: save the exam details ───────────────────────── */
+
+    c.saveDetails = function () {
+        c.errors = [];
+
+        if (!c.form.exam_name || !('' + c.form.exam_name).trim()) {
+            c.errors.push('Exam name is required.');
+        }
+        if (!c.form.duration || c.form.duration <= 0) {
+            c.errors.push('Exam time must be greater than zero minutes.');
+        }
+        if (c.form.question_count === null || c.form.question_count === undefined || c.form.question_count < 0) {
+            c.errors.push('Number of questions must be zero or more.');
+        }
+        if (c.errors.length) return;
+
+        c.saving = true;
+        c.data.action = 'create_exam';
+        c.data.exam_name = c.form.exam_name;
+        c.data.question_count = c.form.question_count;
+        c.data.duration = c.form.duration;
+        c.data.passing_score = c.form.passing_score;
+        c.data.description = c.form.description;
+
+        c.server.update().then(function () {
+            c.saving = false;
+            c.data.action = null;
+            var result = c.data.createResult;
+            if (result && result.success) {
+                c.exam = result;
+                c.step = 'upload';
+            } else {
+                c.errors = (result && result.errors) || ['The exam could not be created.'];
+            }
+        });
+    };
+
+    /* ── Step 2: upload the spreadsheet, then import it ──────── */
+
+    c.onFileChange = function () {
+        var input = document.getElementById(c.fileInputId);
+        var file = input && input.files && input.files[0];
+        c.fileError = '';
+        c.fileName = file ? file.name : '';
+        if (file && !/\.(xlsx|xls)$/i.test(file.name)) {
+            c.fileError = 'Please choose an .xlsx or .xls file.';
+        }
+        // Native change events fire outside Angular's digest cycle.
+        if (!$scope.$$phase) $scope.$apply();
+    };
+
+    c.uploadAndImport = function () {
+        c.errors = [];
+        c.fileError = '';
+
+        var input = document.getElementById(c.fileInputId);
+        var file = input && input.files && input.files[0];
+
+        if (!file) {
+            c.fileError = 'Choose a spreadsheet to upload.';
+            return;
+        }
+        if (!/\.(xlsx|xls)$/i.test(file.name)) {
+            c.fileError = 'Please choose an .xlsx or .xls file.';
+            return;
+        }
+        if (!c.exam || !c.exam.exam_id) {
+            c.errors.push('The exam record is missing. Start again.');
+            return;
+        }
+
+        c.importing = true;
+
+        var payload = new FormData();
+        payload.append('table_name', c.data.examTable);
+        payload.append('table_sys_id', c.exam.exam_id);
+        payload.append('uploadFile', file, file.name);
+
+        $http
+            .post('/api/now/attachment/upload', payload, {
+                transformRequest: angular.identity,
+                headers: {
+                    'Content-Type': undefined,
+                    'X-UserToken': window.g_ck
+                }
+            })
+            .then(
+                function (response) {
+                    var attachmentId =
+                        response && response.data && response.data.result && response.data.result.sys_id;
+                    if (!attachmentId) {
+                        c.importing = false;
+                        c.errors.push('The file uploaded but no attachment id came back.');
+                        return;
+                    }
+                    c.runImport(attachmentId);
+                },
+                function (response) {
+                    c.importing = false;
+                    var detail =
+                        (response && response.data && response.data.error && response.data.error.message) ||
+                        (response && response.statusText) ||
+                        'unknown error';
+                    c.errors.push('Upload failed: ' + detail);
+                }
+            );
+    };
+
+    c.runImport = function (attachmentId) {
+        c.data.action = 'import_sheet';
+        c.data.exam_id = c.exam.exam_id;
+        c.data.attachment_id = attachmentId;
+
+        c.server.update().then(function () {
+            c.importing = false;
+            c.data.action = null;
+            var result = c.data.importResult;
+            if (result && result.success) {
+                c.step = 'done';
+            } else {
+                c.errors = (result && result.errors) || ['The spreadsheet could not be imported.'];
+            }
+        });
+    };
+
+    /* ── Step 3: wrap up ─────────────────────────────────────── */
+
+    c.discardExam = function () {
+        if (!c.exam || !c.exam.exam_id) {
+            c.cancel();
+            return;
+        }
+        c.data.action = 'discard_exam';
+        c.data.exam_id = c.exam.exam_id;
+        c.server.update().then(function () {
+            c.data.action = null;
+            c.cancel();
+        });
+    };
+
+    c.createAnother = function () {
+        c.data.importResult = null;
+        c.data.createResult = null;
+        c.cancel();
+        c.step = 'details';
+    };
+
+    c.openExam = function (examId) {
+        window.location.href = '?id=x_2319667_online_0_exam&exam_id=' + examId;
+    };
+};
+]]></client_script>
+        <controller_as>c</controller_as>
+        <css>/* ══════════════════════════════════════════════════════════════
+   Exam Builder Widget (admin only)
+   ══════════════════════════════════════════════════════════════ */
+
+$eb-ink: #0f1b2d;
+$eb-ink-soft: #52627a;
+$eb-accent: #5b8def;
+$eb-accent-deep: #2b4fd6;
+$eb-violet: #8b5cf6;
+$eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+.exam-builder {
+  max-width: 1180px;
+  margin: 0 auto 26px;
+  padding: 0 16px;
+}
+
+/* Interaction hygiene — pointer cursor, no caret on controls */
+.exam-builder button,
+.exam-builder button *,
+.exam-builder .upload-label,
+.exam-builder .builder-steps li,
+.exam-builder .recent-pill {
+  cursor: pointer;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.exam-builder button {
+  outline: none;
+}
+
+.exam-builder button:focus-visible,
+.exam-builder .upload-input:focus-visible + .upload-label,
+.exam-builder input:focus-visible,
+.exam-builder textarea:focus-visible {
+  outline: 3px solid $eb-accent-deep;
+  outline-offset: 2px;
+}
+
+.exam-builder button:disabled,
+.exam-builder button[disabled] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ── Card shell ───────────────────────────────────────────── */
+.builder-card {
+  position: relative;
+  overflow: hidden;
+  padding: 24px 26px 26px;
+  border-radius: 20px;
+  border: 1px solid rgba(91, 141, 239, 0.26);
+  background: linear-gradient(165deg, #ffffff 0%, #f5f8ff 100%);
+  box-shadow: 0 18px 44px -30px rgba(15, 27, 45, 0.55);
+}
+
+.builder-rail {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  background: linear-gradient(90deg, $eb-accent, $eb-violet, #06b6d4);
+}
+
+/* ── Collapsed shell ─────────────────────────────────────── */
+.builder-card.is-collapsed {
+  padding: 0;
+  box-shadow: 0 10px 26px -22px rgba(15, 27, 45, 0.5);
+}
+
+/* ── Admin tools logo: the shrink / expand toggle ────────── */
+.builder-toggle {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 18px;
+  border: none;
+  background: transparent;
+  text-align: left;
+  transition: background 0.3s ease;
+}
+
+.builder-card:not(.is-collapsed) .builder-toggle {
+  margin: -24px -26px 6px;
+  width: calc(100% + 52px);
+  border-bottom: 1px solid rgba(15, 27, 45, 0.07);
+}
+
+.builder-toggle:hover,
+.builder-toggle:focus-visible {
+  background: rgba(91, 141, 239, 0.07);
+}
+
+.toggle-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, $eb-violet, #6d28d9);
+  color: #fff;
+  font-size: 18px;
+  box-shadow: 0 10px 22px -12px rgba(109, 40, 217, 0.9);
+  transition: transform 0.45s $eb-ease, border-radius 0.45s ease, box-shadow 0.4s ease;
+}
+
+.builder-toggle:hover .toggle-logo,
+.builder-toggle:focus-visible .toggle-logo {
+  transform: rotate(-8deg) scale(1.08);
+  border-radius: 50%;
+  box-shadow: 0 14px 28px -12px rgba(109, 40, 217, 1);
+}
+
+.toggle-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.toggle-eyebrow {
+  color: #6d28d9;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+}
+
+.toggle-hint {
+  color: #94a3b8;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.toggle-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  padding: 4px 12px;
+  border-radius: 100px;
+  background: rgba(91, 141, 239, 0.13);
+  color: $eb-accent-deep;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.toggle-chevron {
+  flex-shrink: 0;
+  color: $eb-ink-soft;
+  font-size: 14px;
+  transition: transform 0.35s $eb-ease, color 0.3s ease;
+}
+
+.builder-toggle:hover .toggle-chevron {
+  color: $eb-accent-deep;
+  transform: translateY(2px);
+}
+
+/* ── Expanding panel ─────────────────────────────────────── */
+.builder-collapsible {
+  animation: eb-reveal 0.35s $eb-ease;
+}
+
+@keyframes eb-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+/* ── Header ───────────────────────────────────────────────── */
+.builder-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.builder-title {
+  margin: 0 0 6px;
+  color: $eb-ink;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.builder-sub {
+  margin: 0;
+  color: $eb-ink-soft;
+  font-size: 14px;
+}
+
+/* ── Buttons ──────────────────────────────────────────────── */
+.btn-create-exam {
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 28px;
+  border: none;
+  border-radius: 100px;
+  background: linear-gradient(135deg, $eb-accent, $eb-accent-deep);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  box-shadow: 0 14px 30px -14px rgba(43, 79, 214, 0.95);
+  transition: transform 0.35s $eb-ease, box-shadow 0.35s $eb-ease, gap 0.3s ease;
+}
+
+.btn-create-exam::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+  transform: skewX(-18deg);
+  transition: left 0.75s $eb-ease;
+}
+
+.btn-create-exam:hover,
+.btn-create-exam:focus {
+  color: #fff;
+  gap: 14px;
+  transform: translateY(-3px);
+  box-shadow: 0 22px 40px -14px rgba(43, 79, 214, 1);
+}
+
+.btn-create-exam:hover::after {
+  left: 130%;
+}
+
+.btn-builder-primary,
+.btn-builder-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 24px;
+  border-radius: 100px;
+  font-size: 14px;
+  font-weight: 700;
+  transition: transform 0.3s $eb-ease, box-shadow 0.3s ease, background 0.3s ease,
+    border-color 0.3s ease;
+}
+
+.btn-builder-primary {
+  border: none;
+  background: linear-gradient(135deg, $eb-accent, $eb-accent-deep);
+  color: #fff;
+  box-shadow: 0 12px 26px -14px rgba(43, 79, 214, 0.9);
+}
+
+.btn-builder-primary:hover:not(:disabled) {
+  color: #fff;
+  transform: translateY(-2px);
+  box-shadow: 0 18px 34px -14px rgba(43, 79, 214, 1);
+}
+
+.btn-builder-ghost {
+  border: 2px solid rgba(15, 27, 45, 0.14);
+  background: transparent;
+  color: $eb-ink-soft;
+}
+
+.btn-builder-ghost:hover:not(:disabled) {
+  border-color: rgba(220, 38, 38, 0.5);
+  color: #b91c1c;
+  background: rgba(220, 38, 38, 0.05);
+}
+
+/* ── Step indicator ───────────────────────────────────────── */
+.builder-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  list-style: none;
+  padding: 0;
+  margin: 20px 0 4px;
+}
+
+.builder-steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 16px 7px 8px;
+  border-radius: 100px;
+  border: 1px solid rgba(15, 27, 45, 0.1);
+  background: #fff;
+  color: #94a3b8;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: default;
+}
+
+.step-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(15, 27, 45, 0.07);
+  color: #94a3b8;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.builder-steps li.is-active {
+  border-color: transparent;
+  background: linear-gradient(135deg, $eb-accent, $eb-accent-deep);
+  color: #fff;
+  box-shadow: 0 10px 22px -12px rgba(43, 79, 214, 0.9);
+}
+
+.builder-steps li.is-active .step-dot {
+  background: rgba(255, 255, 255, 0.26);
+  color: #fff;
+}
+
+.builder-steps li.is-done {
+  border-color: rgba(16, 185, 129, 0.4);
+  background: rgba(16, 185, 129, 0.1);
+  color: #047857;
+}
+
+.builder-steps li.is-done .step-dot {
+  background: #10b981;
+  color: #fff;
+}
+
+/* ── Body &amp; alerts ────────────────────────────────────────── */
+.builder-body {
+  margin-top: 20px;
+}
+
+.builder-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 14px 16px;
+  margin-bottom: 18px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.builder-alert ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.builder-alert.error {
+  border: 1px solid rgba(220, 38, 38, 0.3);
+  background: rgba(220, 38, 38, 0.07);
+  color: #991b1b;
+}
+
+.builder-alert.success {
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  background: rgba(16, 185, 129, 0.09);
+  color: #065f46;
+}
+
+.section-label {
+  margin: 0 0 12px;
+  color: $eb-ink;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+/* ── Form fields ──────────────────────────────────────────── */
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px;
+}
+
+.field-wide {
+  grid-column: 1 / -1;
+}
+
+.field label {
+  display: block;
+  margin-bottom: 6px;
+  color: $eb-ink;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.field .req {
+  color: #dc2626;
+}
+
+.field .form-control {
+  width: 100%;
+  padding: 10px 13px;
+  border: 1px solid rgba(15, 27, 45, 0.16);
+  border-radius: 10px;
+  background: #fff;
+  color: $eb-ink;
+  font-size: 14px;
+  box-shadow: none;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.field .form-control:focus {
+  border-color: $eb-accent;
+  box-shadow: 0 0 0 3px rgba(91, 141, 239, 0.18);
+}
+
+.field-hint {
+  display: block;
+  margin-top: 5px;
+  color: #94a3b8;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.builder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+/* ── Upload zone ──────────────────────────────────────────── */
+.upload-zone {
+  position: relative;
+  padding: 28px 20px;
+  border: 2px dashed rgba(91, 141, 239, 0.45);
+  border-radius: 16px;
+  background: rgba(91, 141, 239, 0.04);
+  text-align: center;
+  transition: border-color 0.3s ease, background 0.3s ease;
+}
+
+.upload-zone:hover {
+  border-color: $eb-accent-deep;
+  background: rgba(91, 141, 239, 0.08);
+}
+
+.upload-zone.has-file {
+  border-style: solid;
+  border-color: rgba(16, 185, 129, 0.55);
+  background: rgba(16, 185, 129, 0.06);
+}
+
+.upload-icon {
+  display: block;
+  margin-bottom: 10px;
+  color: $eb-accent;
+  font-size: 32px;
+}
+
+.upload-zone.has-file .upload-icon {
+  color: #059669;
+}
+
+.upload-label {
+  display: block;
+  margin: 0 0 10px;
+  color: $eb-ink;
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.upload-input {
+  display: block;
+  margin: 0 auto;
+  max-width: 320px;
+  font-size: 13px;
+}
+
+.upload-chosen {
+  margin: 12px 0 0;
+  color: #065f46;
+  font-size: 13px;
+  font-weight: 700;
+  word-break: break-all;
+}
+
+/* ── Format guide ─────────────────────────────────────────── */
+.btn-format-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 8px 16px;
+  border: 1px solid rgba(15, 27, 45, 0.12);
+  border-radius: 100px;
+  background: #fff;
+  color: $eb-ink-soft;
+  font-size: 13px;
+  font-weight: 700;
+  transition: border-color 0.25s ease, color 0.25s ease;
+}
+
+.btn-format-toggle:hover {
+  border-color: $eb-accent;
+  color: $eb-accent-deep;
+}
+
+.format-guide {
+  margin-top: 14px;
+  padding: 18px;
+  border: 1px solid rgba(15, 27, 45, 0.09);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.format-intro {
+  margin: 0 0 12px;
+  color: $eb-ink-soft;
+  font-size: 13px;
+}
+
+.table-scroll {
+  overflow-x: auto;
+  border-radius: 10px;
+  border: 1px solid rgba(15, 27, 45, 0.09);
+}
+
+.format-table {
+  width: 100%;
+  min-width: 860px;
+  border-collapse: collapse;
+  font-size: 11.5px;
+}
+
+.format-table th,
+.format-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(15, 27, 45, 0.07);
+  text-align: left;
+  vertical-align: top;
+}
+
+.format-table th {
+  background: rgba(91, 141, 239, 0.1);
+  color: $eb-accent-deep;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.format-table td {
+  color: $eb-ink-soft;
+}
+
+.format-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.format-rules {
+  margin: 14px 0 0;
+  padding-left: 20px;
+  color: $eb-ink-soft;
+  font-size: 12.5px;
+  line-height: 1.75;
+}
+
+.format-rules code {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(15, 27, 45, 0.07);
+  color: $eb-accent-deep;
+  font-size: 11.5px;
+}
+
+/* ── Done state ───────────────────────────────────────────── */
+.done-hero {
+  padding: 8px 0 20px;
+  text-align: center;
+}
+
+.done-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  background: rgba(16, 185, 129, 0.12);
+  color: #059669;
+  font-size: 32px;
+}
+
+.done-hero h4 {
+  margin: 0 0 4px;
+  color: $eb-ink;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.done-sub {
+  margin: 0;
+  color: #059669;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.done-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+.done-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 16px 12px;
+  border: 1px solid rgba(15, 27, 45, 0.08);
+  border-radius: 14px;
+  background: #fff;
+  transition: transform 0.35s $eb-ease, box-shadow 0.35s ease;
+}
+
+.done-stat:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 28px -16px rgba(15, 27, 45, 0.5);
+}
+
+.done-stat-value {
+  color: $eb-accent-deep;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.done-stat-label {
+  color: $eb-ink-soft;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+/* ── Reports ──────────────────────────────────────────────── */
+.import-report {
+  margin-top: 18px;
+}
+
+.report-row {
+  color: $eb-ink-soft;
+  font-size: 13px;
+}
+
+.report-list {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-left: 4px solid rgba(15, 27, 45, 0.2);
+  border-radius: 10px;
+  background: rgba(15, 27, 45, 0.03);
+}
+
+.report-list.warn {
+  border-left-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.07);
+}
+
+.report-list h5 {
+  margin: 0 0 8px;
+  color: $eb-ink;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.report-list ul {
+  margin: 0;
+  padding-left: 18px;
+  color: $eb-ink-soft;
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+/* ── Recent exams ─────────────────────────────────────────── */
+.recent-exams {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(15, 27, 45, 0.08);
+}
+
+.recent-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  color: $eb-ink-soft;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+
+.scope-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 11px;
+  border-radius: 100px;
+  background: rgba(139, 92, 246, 0.13);
+  color: #6d28d9;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  text-transform: none;
+}
+
+.recent-note,
+.recent-empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  color: #94a3b8;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.recent-empty {
+  padding: 16px;
+  border: 1px dashed rgba(15, 27, 45, 0.14);
+  border-radius: 10px;
+  margin-bottom: 0;
+}
+
+.recent-list li.not-mine {
+  border-left: 3px solid rgba(139, 92, 246, 0.5);
+}
+
+.no-owner {
+  color: #b45309;
+}
+
+.recent-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.recent-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 7px;
+  border: 1px solid rgba(15, 27, 45, 0.07);
+  border-radius: 10px;
+  background: #fff;
+  transition: transform 0.3s $eb-ease, box-shadow 0.3s ease;
+}
+
+.recent-list li:hover {
+  transform: translateX(4px);
+  box-shadow: 0 10px 22px -16px rgba(15, 27, 45, 0.5);
+}
+
+.recent-name {
+  color: $eb-ink;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.recent-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  color: #94a3b8;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.recent-pill {
+  padding: 3px 10px;
+  border-radius: 100px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  cursor: default;
+}
+
+.recent-pill.is-live {
+  background: rgba(16, 185, 129, 0.14);
+  color: #047857;
+}
+
+.recent-pill.is-draft {
+  background: rgba(245, 158, 11, 0.16);
+  color: #b45309;
+}
+
+/* ── Motion &amp; responsive ──────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .exam-builder *,
+  .exam-builder *::before,
+  .exam-builder *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .exam-builder {
+    padding: 0 12px;
+  }
+  .builder-card {
+    padding: 18px 16px 20px;
+    border-radius: 16px;
+  }
+  .builder-head {
+    flex-direction: column;
+  }
+  .btn-create-exam,
+  .builder-actions .btn-builder-primary,
+  .builder-actions .btn-builder-ghost {
+    width: 100%;
+    justify-content: center;
+  }
+  .field-grid {
+    grid-template-columns: 1fr;
+  }
+}
+</css>
+        <data_table>sp_instance</data_table>
+        <demo_data/>
+        <description>Admin-only "Create your exam" tool. Collects exam name, number of questions and duration into an exam record, then imports questions and answers from an uploaded .xlsx sheet (Q. No., Question Type, Question, Option A-E, Correct Option).</description>
+        <docs/>
+        <field_list/>
+        <has_preview>false</has_preview>
+        <id>x_2319667_online_0_exam_builder_widget</id>
+        <internal>false</internal>
+        <link><![CDATA[function link(scope, element, attrs, controller) {
+}]]></link>
+        <name>Exam Builder Widget</name>
+        <option_schema/>
+        <public>false</public>
+        <roles>admin</roles>
+        <script><![CDATA[(function () {
+    data.isAdmin = gs.hasRole('admin');
+    data.examTable = 'x_2319667_online_0_exam';
+    data.createResult = null;
+    data.importResult = null;
+    data.recentExams = [];
+    data.discardError = '';
+
+    // Hard gate: nothing below this line runs for a non-admin, and the template
+    // renders nothing, so the module is invisible to candidates.
+    if (!data.isAdmin) {
+        return;
+    }
+
+    var importer = new ExamSheetImporter();
+
+    // A security_admin oversees every author's exams; everyone else sees only theirs.
+    data.isSecurityAdmin = importer.canSeeAllExams();
+    data.currentUserName = '' + gs.getUserDisplayName();
+
+    function loadRecentExams() {
+        data.recentExams = [];
+        var gr = new GlideRecord(data.examTable);
+        if (!data.isSecurityAdmin) {
+            gr.addQuery('owner', gs.getUserID());
+        }
+        gr.orderByDesc('sys_created_on');
+        gr.setLimit(data.isSecurityAdmin ? 15 : 5);
+        gr.query();
+        while (gr.next()) {
+            var examId = '' + gr.getUniqueValue();
+            var q = new GlideRecord('x_2319667_online_0_question');
+            q.addQuery('exam', examId);
+            q.addQuery('active', true);
+            q.query();
+
+            var ownerId = '' + gr.getValue('owner');
+            data.recentExams.push({
+                sys_id: examId,
+                name: '' + gr.getValue('name'),
+                active: gr.getValue('active') === '1' || gr.getValue('active') === 'true',
+                duration: parseInt(gr.getValue('duration'), 10) || 0,
+                question_count: parseInt(gr.getValue('question_count'), 10) || 0,
+                bank_size: q.getRowCount(),
+                created: '' + gr.getDisplayValue('sys_created_on'),
+                owner_name: ownerId ? '' + gr.getDisplayValue('owner') : '',
+                is_mine: ownerId === ('' + gs.getUserID())
+            });
+        }
+    }
+
+    if (input && input.action === 'create_exam') {
+        data.createResult = importer.createExam({
+            name: input.exam_name,
+            question_count: input.question_count,
+            duration: input.duration,
+            passing_score: input.passing_score,
+            description: input.description
+        });
+        loadRecentExams();
+        return;
+    }
+
+    if (input && input.action === 'import_sheet') {
+        data.importResult = importer.importFromAttachment(input.exam_id, input.attachment_id, true);
+        loadRecentExams();
+        return;
+    }
+
+    if (input && input.action === 'discard_exam') {
+        // Cleans up an exam the admin abandoned before importing any questions.
+        var discardId = '' + (input.exam_id || '');
+        if (discardId) {
+            var victim = new GlideRecord(data.examTable);
+            if (!victim.get(discardId)) {
+                data.discardError = 'That exam no longer exists.';
+            } else if (!importer.canManageExam(victim)) {
+                data.discardError = 'You can only discard an exam that you created.';
+            } else {
+                var attempts = new GlideRecord('x_2319667_online_0_attempt');
+                attempts.addQuery('exam', discardId);
+                attempts.setLimit(1);
+                attempts.query();
+
+                var questions = new GlideRecord('x_2319667_online_0_question');
+                questions.addQuery('exam', discardId);
+                questions.query();
+
+                if (attempts.hasNext() || questions.getRowCount() > 0) {
+                    data.discardError = 'This exam already has questions or attempts, so it was kept.';
+                } else {
+                    victim.deleteRecord();
+                }
+            }
+        }
+        loadRecentExams();
+        return;
+    }
+
+    loadRecentExams();
+})();
+]]></script>
+        <servicenow>false</servicenow>
+        <sys_class_name>sp_widget</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-09 02:53:54</sys_created_on>
+        <sys_id>80837d0ea87240e6af1ce7c35d1aeac7</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>Exam Builder Widget</sys_name>
+        <sys_package display_value="Online Exam Portal" source="x_2319667_online_0">6b49fd06837013107925ccc6feaad3a2</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Online Exam Portal">6b49fd06837013107925ccc6feaad3a2</sys_scope>
+        <sys_update_name>sp_widget_80837d0ea87240e6af1ce7c35d1aeac7</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-09 02:53:54</sys_updated_on>
+        <template><![CDATA[<div class="exam-builder" ng-if="c.data.isAdmin">
+  <div class="builder-card" ng-class="{'is-collapsed': !c.expanded}">
+    <span class="builder-rail" aria-hidden="true"></span>
+
+    <!-- ══ Admin tools logo: the shrink / expand toggle ══ -->
+    <button type="button"
+            class="builder-toggle"
+            ng-click="c.toggleExpanded()"
+            aria-expanded="{{c.expanded}}"
+            aria-controls="{{c.panelId}}"
+            title="{{c.expanded ? 'Shrink Exam Builder' : 'Expand Exam Builder'}}">
+      <span class="toggle-logo"><i class="fa fa-shield"></i></span>
+      <span class="toggle-text">
+        <span class="toggle-eyebrow">Admin tools</span>
+        <span class="toggle-hint"
+              ng-bind="c.expanded ? 'Exam Builder — click to shrink' : 'Exam Builder — click to expand'"></span>
+      </span>
+      <span class="toggle-badge" ng-if="!c.expanded && c.data.recentExams.length">
+        <span ng-bind="c.data.recentExams.length"></span>
+        <span ng-bind="c.data.isSecurityAdmin ? 'exams' : 'mine'"></span>
+      </span>
+      <i class="fa toggle-chevron" ng-class="c.expanded ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+    </button>
+
+    <!-- ══ Everything below collapses away ══ -->
+    <div class="builder-collapsible" id="{{c.panelId}}" ng-if="c.expanded">
+      <div class="builder-head">
+        <div class="builder-head-text">
+          <h3 class="builder-title">Exam Builder</h3>
+          <p class="builder-sub">
+            Set up an exam, then bulk-load its questions and answers from a spreadsheet.
+          </p>
+        </div>
+        <button type="button" class="btn-create-exam" ng-click="c.start()" ng-if="c.step === 'idle'">
+          <i class="fa fa-plus-circle"></i> Create your exam
+        </button>
+        <button type="button" class="btn-builder-ghost" ng-click="c.cancel()" ng-if="c.step === 'details'">
+          <i class="fa fa-times"></i> Cancel
+        </button>
+      </div>
+
+      <!-- Step indicator -->
+      <ol class="builder-steps" ng-if="c.step !== 'idle'">
+        <li ng-class="{'is-active': c.step === 'details', 'is-done': c.step === 'upload' || c.step === 'done'}">
+          <span class="step-dot">1</span> Exam details
+        </li>
+        <li ng-class="{'is-active': c.step === 'upload', 'is-done': c.step === 'done'}">
+          <span class="step-dot">2</span> Upload questions
+        </li>
+        <li ng-class="{'is-active': c.step === 'done'}">
+          <span class="step-dot">3</span> Done
+        </li>
+      </ol>
+
+      <!-- Shared error list -->
+      <div class="builder-alert error" ng-if="c.errors.length">
+        <i class="fa fa-exclamation-triangle"></i>
+        <ul>
+          <li ng-repeat="err in c.errors track by $index" ng-bind="err"></li>
+        </ul>
+      </div>
+
+      <div class="builder-alert error" ng-if="c.data.discardError">
+        <i class="fa fa-exclamation-triangle"></i> <span ng-bind="c.data.discardError"></span>
+      </div>
+
+      <!-- ══ Step 1: exam details ══ -->
+      <div ng-if="c.step === 'details'" class="builder-body">
+        <form name="examForm" ng-submit="c.saveDetails()" novalidate>
+          <div class="field-grid">
+            <div class="field field-wide">
+              <label for="oepExamName">Exam name <span class="req">*</span></label>
+              <input type="text" id="oepExamName" class="form-control"
+                     ng-model="c.form.exam_name" maxlength="40"
+                     placeholder="e.g. CIS - CSDM Practice Exam" required />
+              <span class="field-hint">Up to 40 characters.</span>
+            </div>
+
+            <div class="field">
+              <label for="oepQuestionCount">Number of questions to ask <span class="req">*</span></label>
+              <input type="number" id="oepQuestionCount" class="form-control"
+                     ng-model="c.form.question_count" min="0" step="1" required />
+              <span class="field-hint">Drawn at random from the uploaded bank. 0 means ask every question.</span>
+            </div>
+
+            <div class="field">
+              <label for="oepDuration">Time for the exam (minutes) <span class="req">*</span></label>
+              <input type="number" id="oepDuration" class="form-control"
+                     ng-model="c.form.duration" min="1" step="1" required />
+              <span class="field-hint">The timer auto-submits when it runs out.</span>
+            </div>
+
+            <div class="field">
+              <label for="oepPassingScore">Passing score (%)</label>
+              <input type="number" id="oepPassingScore" class="form-control"
+                     ng-model="c.form.passing_score" min="0" max="100" step="1" />
+              <span class="field-hint">Defaults to 70.</span>
+            </div>
+
+            <div class="field field-wide">
+              <label for="oepDescription">Description</label>
+              <textarea id="oepDescription" class="form-control" rows="2"
+                        ng-model="c.form.description"
+                        placeholder="Shown to candidates on the exam card."></textarea>
+            </div>
+          </div>
+
+          <div class="builder-actions">
+            <button type="submit" class="btn-builder-primary" ng-disabled="c.saving">
+              <span ng-if="!c.saving"><i class="fa fa-arrow-right"></i> Save &amp; continue to upload</span>
+              <span ng-if="c.saving"><i class="fa fa-spinner fa-spin"></i> Saving...</span>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- ══ Step 2: upload the sheet ══ -->
+      <div ng-if="c.step === 'upload'" class="builder-body">
+        <div class="builder-alert success">
+          <i class="fa fa-check-circle"></i>
+          <div>
+            <strong ng-bind="c.exam.name"></strong> was saved.
+            Asking <strong ng-bind="c.exam.question_count || 'all'"></strong> question(s),
+            <strong ng-bind="c.exam.duration"></strong> minutes, pass mark
+            <strong ng-bind="c.exam.passing_score + '%'"></strong>.
+            It stays inactive until questions are loaded.
+          </div>
+        </div>
+
+        <h4 class="section-label">Upload the question sheet</h4>
+
+        <div class="upload-zone" ng-class="{'has-file': c.fileName}">
+          <i class="fa fa-file-excel-o upload-icon"></i>
+          <label class="upload-label" for="{{c.fileInputId}}">
+            Choose an .xlsx or .xls file
+          </label>
+          <input type="file" class="upload-input"
+                 id="{{c.fileInputId}}"
+                 accept=".xlsx,.xls"
+                 onchange="angular.element(this).scope().c.onFileChange()" />
+          <p class="upload-chosen" ng-if="c.fileName">
+            <i class="fa fa-paperclip"></i> <span ng-bind="c.fileName"></span>
+          </p>
+        </div>
+
+        <div class="builder-alert error" ng-if="c.fileError">
+          <i class="fa fa-exclamation-triangle"></i> <span ng-bind="c.fileError"></span>
+        </div>
+
+        <button type="button" class="btn-format-toggle" ng-click="c.toggleFormatGuide()">
+          <i class="fa" ng-class="c.showFormatGuide ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+          Required sheet format
+        </button>
+
+        <div class="format-guide" ng-if="c.showFormatGuide">
+          <p class="format-intro">
+            Row 1 must be the header row. One question per row.
+          </p>
+          <div class="table-scroll">
+            <table class="format-table">
+              <thead>
+                <tr>
+                  <th>Q. No.</th>
+                  <th>Question Type</th>
+                  <th>Question</th>
+                  <th>Option A</th>
+                  <th>Option B</th>
+                  <th>Option C</th>
+                  <th>Option D</th>
+                  <th>Option E</th>
+                  <th>Correct Option</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>1</td>
+                  <td>Multiple Choice (Multiple Select)</td>
+                  <td>Which CSDM records are used on the Incident form?</td>
+                  <td>Business Application</td>
+                  <td>Service Offering</td>
+                  <td>Application Service</td>
+                  <td>Service Portfolio</td>
+                  <td></td>
+                  <td>B, C</td>
+                </tr>
+                <tr>
+                  <td>2</td>
+                  <td>Multiple Choice (Single Select)</td>
+                  <td>Which feature enables multisource CMDB?</td>
+                  <td>Reconciliation Rules</td>
+                  <td>CMDB Workspace</td>
+                  <td>CMDB Data Manager</td>
+                  <td>CMDB 360</td>
+                  <td></td>
+                  <td>D</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <ul class="format-rules">
+            <li><strong>Question</strong> is the only mandatory column.</li>
+            <li>Fill at least two option columns. Blank options are ignored, so Option E may be empty.</li>
+            <li><strong>Correct Option</strong> holds the option letters — <code>D</code> for one answer, <code>B, C</code> for several.</li>
+            <li>Columns up to <strong>Option J</strong> are supported if you need more than five choices.</li>
+            <li><strong>Q. No.</strong> sets the question order. If missing, sheet order is used.</li>
+            <li>A single-select row with several correct letters still imports, and is reported as a warning.</li>
+          </ul>
+        </div>
+
+        <div class="builder-actions">
+          <button type="button" class="btn-builder-primary" ng-click="c.uploadAndImport()" ng-disabled="c.importing">
+            <span ng-if="!c.importing"><i class="fa fa-cloud-upload"></i> Upload &amp; create questions</span>
+            <span ng-if="c.importing"><i class="fa fa-spinner fa-spin"></i> Importing...</span>
+          </button>
+          <button type="button" class="btn-builder-ghost" ng-click="c.discardExam()" ng-disabled="c.importing">
+            <i class="fa fa-trash-o"></i> Discard this exam
+          </button>
+        </div>
+
+        <!-- Import failure detail -->
+        <div class="import-report" ng-if="c.data.importResult && !c.data.importResult.success">
+          <div class="report-row" ng-if="c.data.importResult.rows_read">
+            Rows read: <strong ng-bind="c.data.importResult.rows_read"></strong>
+          </div>
+          <div class="report-list" ng-if="c.data.importResult.skipped.length">
+            <h5><i class="fa fa-minus-circle"></i> Skipped rows</h5>
+            <ul>
+              <li ng-repeat="s in c.data.importResult.skipped track by $index" ng-bind="s"></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ Step 3: done ══ -->
+      <div ng-if="c.step === 'done'" class="builder-body">
+        <div class="done-hero">
+          <div class="done-icon"><i class="fa fa-check-circle"></i></div>
+          <h4 ng-bind="c.data.importResult.exam_name"></h4>
+          <p class="done-sub">Exam created and published.</p>
+        </div>
+
+        <div class="done-stats">
+          <div class="done-stat">
+            <span class="done-stat-value" ng-bind="c.data.importResult.questions_created"></span>
+            <span class="done-stat-label">Questions created</span>
+          </div>
+          <div class="done-stat">
+            <span class="done-stat-value" ng-bind="c.data.importResult.answers_created"></span>
+            <span class="done-stat-label">Answer options</span>
+          </div>
+          <div class="done-stat">
+            <span class="done-stat-value" ng-bind="c.data.importResult.question_count || 'All'"></span>
+            <span class="done-stat-label">Asked per attempt</span>
+          </div>
+          <div class="done-stat">
+            <span class="done-stat-value" ng-bind="c.data.importResult.rows_read"></span>
+            <span class="done-stat-label">Sheet rows read</span>
+          </div>
+        </div>
+
+        <div class="report-list warn" ng-if="c.data.importResult.warnings.length">
+          <h5><i class="fa fa-exclamation-circle"></i> Warnings</h5>
+          <ul>
+            <li ng-repeat="w in c.data.importResult.warnings track by $index" ng-bind="w"></li>
+          </ul>
+        </div>
+
+        <div class="report-list" ng-if="c.data.importResult.skipped.length">
+          <h5><i class="fa fa-minus-circle"></i> Skipped rows</h5>
+          <ul>
+            <li ng-repeat="s in c.data.importResult.skipped track by $index" ng-bind="s"></li>
+          </ul>
+        </div>
+
+        <div class="builder-actions">
+          <button type="button" class="btn-builder-primary" ng-click="c.openExam(c.data.importResult.exam_id)">
+            <i class="fa fa-play"></i> Preview the exam
+          </button>
+          <button type="button" class="btn-builder-ghost" ng-click="c.createAnother()">
+            <i class="fa fa-plus"></i> Create another
+          </button>
+        </div>
+      </div>
+
+      <!-- ══ Exam list, scoped to what this admin may manage ══ -->
+      <div class="recent-exams" ng-if="c.step === 'idle'">
+        <h5 class="recent-title">
+          <span ng-bind="c.data.isSecurityAdmin ? 'All exams' : 'My exams'"></span>
+          <span class="scope-pill" ng-if="c.data.isSecurityAdmin">
+            <i class="fa fa-key"></i> security_admin
+          </span>
+        </h5>
+
+        <p class="recent-note" ng-if="!c.data.isSecurityAdmin">
+          <i class="fa fa-lock"></i> You are seeing only the exams you created. A security_admin can see every author's exams.
+        </p>
+
+        <ul class="recent-list" ng-if="c.data.recentExams.length">
+          <li ng-repeat="ex in c.data.recentExams track by ex.sys_id" ng-class="{'not-mine': !ex.is_mine}">
+            <span class="recent-name" ng-bind="ex.name"></span>
+            <span class="recent-meta">
+              <span class="recent-pill" ng-class="ex.active ? 'is-live' : 'is-draft'"
+                    ng-bind="ex.active ? 'Active' : 'Inactive'"></span>
+              <span ng-if="c.data.isSecurityAdmin && ex.owner_name">
+                <i class="fa fa-user"></i> <span ng-bind="ex.owner_name"></span>
+              </span>
+              <span ng-if="c.data.isSecurityAdmin && !ex.owner_name" class="no-owner">
+                <i class="fa fa-user-times"></i> no owner
+              </span>
+              <span><i class="fa fa-list-ol"></i> <span ng-bind="ex.bank_size"></span> in bank</span>
+              <span><i class="fa fa-clock-o"></i> <span ng-bind="ex.duration"></span> min</span>
+            </span>
+          </li>
+        </ul>
+
+        <p class="recent-empty" ng-if="!c.data.recentExams.length">
+          <i class="fa fa-inbox"></i> You have not created any exams yet.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+]]></template>
+    </sp_widget>
+</record_update>

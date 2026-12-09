@@ -1,0 +1,905 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sp_widget">
+    <sp_widget action="INSERT_OR_UPDATE">
+        <category>custom</category>
+        <client_script><![CDATA[api.controller = function () {
+    var c = this;
+
+    c.loading = false;
+    c.filter = 'all';          // 'all' | 'incorrect' | 'flagged' | 'unanswered'
+
+    c.hasDetail = function () {
+        return !!(c.data.detail && c.data.detail.sys_id);
+    };
+
+    c.openAttempt = function (attemptId) {
+        if (c.loading) return;
+        c.loading = true;
+        c.filter = 'all';
+        c.data.action = 'load_detail';
+        c.data.attempt_id = attemptId;
+        c.server.update().then(function () {
+            c.loading = false;
+            c.data.action = null;
+        });
+    };
+
+    c.backToList = function () {
+        c.data.detail = null;
+        c.data.error = '';
+        c.data.attempt_id = '';
+        c.filter = 'all';
+    };
+
+    c.setFilter = function (value) {
+        c.filter = value;
+    };
+
+    c.matchesFilter = function (row) {
+        if (c.filter === 'incorrect') return !row.is_correct;
+        if (c.filter === 'flagged') return !!row.flagged_for_review;
+        if (c.filter === 'unanswered') return !row.answered;
+        return true;
+    };
+
+    c.visibleResponses = function () {
+        var rows = (c.data.detail && c.data.detail.responses) || [];
+        var out = [];
+        for (var i = 0; i < rows.length; i++) {
+            if (c.matchesFilter(rows[i])) out.push(rows[i]);
+        }
+        return out;
+    };
+
+    c.optionClass = function (option) {
+        if (option.is_correct && option.selected) return 'opt-correct-selected';
+        if (option.is_correct) return 'opt-correct';
+        if (option.selected) return 'opt-wrong-selected';
+        return '';
+    };
+
+    c.optionNote = function (option) {
+        if (option.is_correct && option.selected) return 'Your answer — correct';
+        if (option.is_correct) return 'Correct answer';
+        if (option.selected) return 'Your answer — incorrect';
+        return '';
+    };
+
+    c.goHome = function () {
+        window.location.href = '?id=x_2319667_online_0_home';
+    };
+};
+]]></client_script>
+        <controller_as>c</controller_as>
+        <css>.my-results {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 24px 16px 40px;
+}
+
+/* ── Header ───────────────────────────────────────────────── */
+.results-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.results-header h2 {
+  margin: 0 0 4px;
+  font-weight: 700;
+  color: $text-color;
+}
+
+.results-subtitle {
+  margin: 0;
+  color: $text-muted;
+  font-size: 14px;
+}
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 18px;
+  border-radius: 20px;
+  border: 2px solid rgba(0, 0, 0, 0.12);
+  background: transparent;
+  color: $text-color;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-ghost:hover,
+.btn-ghost:focus {
+  border-color: $brand-primary;
+  color: darken($brand-primary, 5%);
+  background: rgba(0, 128, 163, 0.06);
+}
+
+.btn-primary-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 22px;
+  border: none;
+  border-radius: 22px;
+  background: linear-gradient(135deg, $brand-primary, darken($brand-primary, 12%));
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.btn-primary-action:hover,
+.btn-primary-action:focus {
+  color: #fff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 18px rgba(0, 128, 163, 0.35);
+}
+
+.btn-primary-action:disabled,
+.btn-primary-action[disabled] {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* ── Empty state ──────────────────────────────────────────── */
+.empty-state {
+  padding: 56px 24px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.06);
+  text-align: center;
+}
+
+.empty-icon {
+  display: inline-flex;
+  width: 84px;
+  height: 84px;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 18px;
+  border-radius: 50%;
+  background: rgba(0, 128, 163, 0.08);
+  color: $brand-primary;
+  font-size: 34px;
+}
+
+.empty-state h3 {
+  font-weight: 700;
+  margin: 0 0 8px;
+  color: $text-color;
+}
+
+.empty-state p {
+  color: $text-muted;
+  margin-bottom: 22px;
+}
+
+/* ── Attempt list ─────────────────────────────────────────── */
+.attempt-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 20px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  border-left: 5px solid transparent;
+  background: #fff;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+  transition: all 0.2s ease;
+}
+
+.attempt-card:hover {
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.09);
+  transform: translateY(-2px);
+}
+
+.attempt-card.is-passed {
+  border-left-color: $brand-success;
+}
+
+.attempt-card.is-failed {
+  border-left-color: $brand-danger;
+}
+
+.attempt-score {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 86px;
+  height: 86px;
+  border-radius: 50%;
+  border: 4px solid;
+}
+
+.attempt-score.passed {
+  border-color: $brand-success;
+  background: rgba(76, 175, 80, 0.08);
+  color: darken($brand-success, 18%);
+}
+
+.attempt-score.failed {
+  border-color: $brand-danger;
+  background: rgba(244, 67, 54, 0.07);
+  color: darken($brand-danger, 10%);
+}
+
+.attempt-score-value {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.attempt-score-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.attempt-body {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.attempt-exam {
+  margin: 0 0 8px;
+  font-weight: 700;
+  color: $text-color;
+}
+
+.attempt-meta,
+.detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  font-size: 12.5px;
+  color: $text-muted;
+}
+
+.attempt-meta i,
+.detail-meta i {
+  margin-right: 4px;
+}
+
+.attempt-action {
+  flex-shrink: 0;
+}
+
+/* ── Detail summary ───────────────────────────────────────── */
+.back-link {
+  margin-bottom: 18px;
+}
+
+.detail-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 22px;
+  padding: 24px;
+  margin-bottom: 20px;
+  border-radius: 16px;
+  border-top: 5px solid transparent;
+  background: #fff;
+  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.06);
+}
+
+.detail-summary.is-passed {
+  border-top-color: $brand-success;
+}
+
+.detail-summary.is-failed {
+  border-top-color: $brand-danger;
+}
+
+.detail-score {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  border: 6px solid;
+}
+
+.detail-score.passed {
+  border-color: $brand-success;
+  background: rgba(76, 175, 80, 0.08);
+  color: darken($brand-success, 18%);
+}
+
+.detail-score.failed {
+  border-color: $brand-danger;
+  background: rgba(244, 67, 54, 0.07);
+  color: darken($brand-danger, 10%);
+}
+
+.detail-score-value {
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.detail-summary-body {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.detail-summary-body h3 {
+  margin: 0 0 4px;
+  font-weight: 700;
+  color: $text-color;
+}
+
+.detail-verdict {
+  margin: 0 0 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-size: 13px;
+}
+
+/* ── Filters ──────────────────────────────────────────────── */
+.detail-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-bottom: 20px;
+}
+
+.filter-chip {
+  padding: 8px 18px;
+  border-radius: 20px;
+  border: 2px solid rgba(0, 0, 0, 0.12);
+  background: #fff;
+  color: $text-color;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.filter-chip:hover,
+.filter-chip:focus {
+  border-color: $brand-primary;
+  color: darken($brand-primary, 5%);
+}
+
+.filter-chip.active {
+  border-color: transparent;
+  background: linear-gradient(135deg, $brand-primary, darken($brand-primary, 12%));
+  color: #fff;
+}
+
+.no-match {
+  padding: 22px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.03);
+  color: $text-muted;
+  text-align: center;
+}
+
+/* ── Response cards ───────────────────────────────────────── */
+.response-card {
+  padding: 20px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  border-left: 5px solid rgba(0, 0, 0, 0.1);
+  background: #fff;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+}
+
+.response-card.outcome-correct {
+  border-left-color: $brand-success;
+}
+
+.response-card.outcome-incorrect {
+  border-left-color: $brand-danger;
+}
+
+.response-card.outcome-skipped {
+  border-left-color: $brand-warning;
+}
+
+.response-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.response-index {
+  flex-shrink: 0;
+  padding: 3px 11px;
+  border-radius: 12px;
+  background: rgba(0, 128, 163, 0.1);
+  color: darken($brand-primary, 8%);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.response-question {
+  flex: 1 1 55%;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: $text-color;
+}
+
+.response-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.badge-flagged,
+.badge-outcome {
+  padding: 3px 11px;
+  border-radius: 12px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.badge-flagged {
+  background: rgba(255, 152, 0, 0.16);
+  color: darken($brand-warning, 25%);
+}
+
+.badge-outcome.outcome-correct {
+  background: rgba(76, 175, 80, 0.16);
+  color: darken($brand-success, 20%);
+}
+
+.badge-outcome.outcome-incorrect {
+  background: rgba(244, 67, 54, 0.13);
+  color: darken($brand-danger, 12%);
+}
+
+.badge-outcome.outcome-skipped {
+  background: rgba(255, 152, 0, 0.16);
+  color: darken($brand-warning, 25%);
+}
+
+/* ── Answer key ───────────────────────────────────────────── */
+.response-options {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.response-options li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 7px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.015);
+  font-size: 14px;
+  color: $text-color;
+}
+
+.response-options li.opt-correct-selected {
+  border-color: $brand-success;
+  background: rgba(76, 175, 80, 0.12);
+}
+
+.response-options li.opt-correct {
+  border-color: rgba(76, 175, 80, 0.55);
+  background: rgba(76, 175, 80, 0.06);
+}
+
+.response-options li.opt-wrong-selected {
+  border-color: $brand-danger;
+  background: rgba(244, 67, 54, 0.09);
+}
+
+.option-mark {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: $text-muted;
+}
+
+li.opt-correct-selected .option-mark,
+li.opt-correct .option-mark {
+  color: darken($brand-success, 10%);
+}
+
+li.opt-wrong-selected .option-mark {
+  color: $brand-danger;
+}
+
+.option-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.option-note {
+  flex-shrink: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: $text-muted;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+li.opt-correct-selected .option-note,
+li.opt-correct .option-note {
+  color: darken($brand-success, 18%);
+}
+
+li.opt-wrong-selected .option-note {
+  color: darken($brand-danger, 10%);
+}
+
+.response-plain p {
+  margin: 0;
+  font-size: 14px;
+  color: $text-color;
+}
+
+/* ── Responsive ───────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .my-results {
+    padding: 16px 12px 32px;
+  }
+  .results-header {
+    flex-direction: column;
+  }
+  .attempt-card,
+  .detail-summary {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .attempt-action,
+  .attempt-action .btn-primary-action {
+    width: 100%;
+  }
+  .response-head {
+    flex-direction: column;
+  }
+  .response-options li {
+    flex-wrap: wrap;
+  }
+  .option-note {
+    flex-basis: 100%;
+    padding-left: 24px;
+  }
+}
+</css>
+        <data_table>sp_instance</data_table>
+        <demo_data/>
+        <description>Shows the signed-in user every exam attempt they have made, and the per-question breakdown of each attempt: the question, the answer they selected, the correct answer, and whether they got it right.</description>
+        <docs/>
+        <field_list/>
+        <has_preview>false</has_preview>
+        <id>x_2319667_online_0_my_results_widget</id>
+        <internal>false</internal>
+        <link><![CDATA[function link(scope, element, attrs, controller) {
+}]]></link>
+        <name>My Results Widget</name>
+        <option_schema/>
+        <public>false</public>
+        <roles/>
+        <script><![CDATA[(function () {
+    data.attempts = [];
+    data.detail = null;
+    data.error = '';
+    var opts = options || {};
+    data.maxAttempts = parseInt(opts.max_attempts, 10) || 50;
+    data.showAnswerKey = opts.show_answer_key !== false && opts.show_answer_key !== 'false';
+
+    var userId = '' + gs.getUserID();
+
+    function toArray(csv) {
+        var out = [];
+        if (!csv) return out;
+        var parts = ('' + csv).split(',');
+        for (var i = 0; i < parts.length; i++) {
+            var v = ('' + parts[i]).trim();
+            if (v) out.push(v);
+        }
+        return out;
+    }
+
+    function loadAttemptList() {
+        var gr = new GlideRecord('x_2319667_online_0_attempt');
+        gr.addQuery('user', userId);
+        gr.orderByDesc('sys_created_on');
+        gr.setLimit(data.maxAttempts);
+        gr.query();
+        while (gr.next()) {
+            var passingScore = parseInt(gr.exam.passing_score, 10) || 70;
+            var score = parseInt(gr.getValue('score'), 10) || 0;
+            data.attempts.push({
+                sys_id: '' + gr.getUniqueValue(),
+                exam_name: '' + gr.getDisplayValue('exam'),
+                status: '' + gr.getDisplayValue('status'),
+                score: score,
+                passing_score: passingScore,
+                passed: score >= passingScore,
+                total_correct: parseInt(gr.getValue('total_correct'), 10) || 0,
+                total_questions: parseInt(gr.getValue('total_questions'), 10) || 0,
+                start_time: '' + gr.getDisplayValue('start_time'),
+                end_time: '' + gr.getDisplayValue('end_time'),
+                submitted_on: '' + gr.getDisplayValue('sys_created_on')
+            });
+        }
+    }
+
+    function loadAttemptDetail(attemptId) {
+        var attempt = new GlideRecord('x_2319667_online_0_attempt');
+        if (!attempt.get(attemptId)) {
+            data.error = 'That exam result could not be found.';
+            return;
+        }
+        // A user may only read their own attempt detail.
+        if (('' + attempt.getValue('user')) !== userId && !gs.hasRole('admin')) {
+            data.error = 'You are not allowed to view that exam result.';
+            return;
+        }
+
+        var passingScore = parseInt(attempt.exam.passing_score, 10) || 70;
+        var score = parseInt(attempt.getValue('score'), 10) || 0;
+
+        var detail = {
+            sys_id: '' + attempt.getUniqueValue(),
+            exam_name: '' + attempt.getDisplayValue('exam'),
+            status: '' + attempt.getDisplayValue('status'),
+            score: score,
+            passing_score: passingScore,
+            passed: score >= passingScore,
+            total_correct: parseInt(attempt.getValue('total_correct'), 10) || 0,
+            total_questions: parseInt(attempt.getValue('total_questions'), 10) || 0,
+            start_time: '' + attempt.getDisplayValue('start_time'),
+            end_time: '' + attempt.getDisplayValue('end_time'),
+            submitted_on: '' + attempt.getDisplayValue('sys_created_on'),
+            flagged_count: 0,
+            unanswered_count: 0,
+            responses: []
+        };
+
+        var respGr = new GlideRecord('x_2319667_online_0_response');
+        respGr.addQuery('attempt', attemptId);
+        respGr.orderBy('question_order');
+        respGr.setLimit(500);
+        respGr.query();
+
+        var position = 0;
+        while (respGr.next()) {
+            position++;
+            var questionId = '' + respGr.getValue('question');
+            var selectedIds = toArray(respGr.getValue('selected_answers'));
+            var flagged = respGr.getValue('flagged_for_review') === '1' || respGr.getValue('flagged_for_review') === 'true';
+
+            var row = {
+                sys_id: '' + respGr.getUniqueValue(),
+                position: parseInt(respGr.getValue('question_order'), 10) || position,
+                question_text: '' + respGr.question.question_text,
+                is_correct: respGr.getValue('is_correct') === '1' || respGr.getValue('is_correct') === 'true',
+                flagged_for_review: flagged,
+                answered: selectedIds.length > 0,
+                selected_answers: [],
+                correct_answers: [],
+                options: []
+            };
+
+            if (flagged) detail.flagged_count++;
+            if (!row.answered) detail.unanswered_count++;
+
+            var ansGr = new GlideRecord('x_2319667_online_0_answer');
+            ansGr.addQuery('question', questionId);
+            ansGr.orderBy('order');
+            ansGr.setLimit(50);
+            ansGr.query();
+            while (ansGr.next()) {
+                var ansId = '' + ansGr.getUniqueValue();
+                var text = '' + ansGr.getValue('answer_text');
+                var isCorrect = ansGr.getValue('is_correct') === '1' || ansGr.getValue('is_correct') === 'true';
+                var wasSelected = selectedIds.indexOf(ansId) > -1;
+
+                row.options.push({
+                    sys_id: ansId,
+                    answer_text: text,
+                    is_correct: isCorrect,
+                    selected: wasSelected
+                });
+                if (wasSelected) row.selected_answers.push(text);
+                if (isCorrect) row.correct_answers.push(text);
+            }
+
+            row.outcomeClass = row.is_correct ? 'outcome-correct'
+                : (row.answered ? 'outcome-incorrect' : 'outcome-skipped');
+            row.outcomeLabel = row.is_correct ? 'Correct'
+                : (row.answered ? 'Incorrect' : 'Not answered');
+
+            detail.responses.push(row);
+        }
+
+        data.detail = detail;
+    }
+
+    var requestedAttempt = (input && input.attempt_id) ? '' + input.attempt_id : ('' + ($sp.getParameter('attempt_id') || ''));
+
+    if (input && input.action === 'load_list') {
+        loadAttemptList();
+        return;
+    }
+
+    loadAttemptList();
+    if (requestedAttempt) {
+        loadAttemptDetail(requestedAttempt);
+    }
+})();
+]]></script>
+        <servicenow>false</servicenow>
+        <sys_class_name>sp_widget</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-09 02:04:58</sys_created_on>
+        <sys_id>1a2b33bff13a49d487e313e937d5e395</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>My Results Widget</sys_name>
+        <sys_package display_value="Online Exam Portal" source="x_2319667_online_0">6b49fd06837013107925ccc6feaad3a2</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Online Exam Portal">6b49fd06837013107925ccc6feaad3a2</sys_scope>
+        <sys_update_name>sp_widget_1a2b33bff13a49d487e313e937d5e395</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-09 02:04:58</sys_updated_on>
+        <template><![CDATA[<div class="my-results">
+  <div class="results-header">
+    <div>
+      <h2><i class="fa fa-graduation-cap"></i> My Results</h2>
+      <p class="results-subtitle">Every exam you have taken, with the answer you gave for each question.</p>
+    </div>
+    <button type="button" class="btn-ghost" ng-click="c.goHome()">
+      <i class="fa fa-home"></i> Home
+    </button>
+  </div>
+
+  <div class="alert alert-danger" ng-if="c.data.error">
+    <i class="fa fa-exclamation-triangle"></i> <span ng-bind="c.data.error"></span>
+  </div>
+
+  <!-- Empty state -->
+  <div class="empty-state" ng-if="!c.data.attempts.length && !c.hasDetail()">
+    <div class="empty-icon"><i class="fa fa-inbox"></i></div>
+    <h3>No results yet</h3>
+    <p>Once you complete an exam, your score and full answer breakdown will appear here.</p>
+    <button type="button" class="btn-primary-action" ng-click="c.goHome()">
+      <i class="fa fa-list"></i> Browse Exams
+    </button>
+  </div>
+
+  <!-- Attempt list -->
+  <div ng-if="c.data.attempts.length && !c.hasDetail()" class="attempt-list">
+    <div class="attempt-card"
+         ng-repeat="a in c.data.attempts track by a.sys_id"
+         ng-class="{'is-passed': a.passed, 'is-failed': !a.passed}">
+      <div class="attempt-score" ng-class="{'passed': a.passed, 'failed': !a.passed}">
+        <span class="attempt-score-value" ng-bind="a.score + '%'"></span>
+        <span class="attempt-score-label" ng-bind="a.passed ? 'Passed' : 'Failed'"></span>
+      </div>
+      <div class="attempt-body">
+        <h4 class="attempt-exam" ng-bind="a.exam_name"></h4>
+        <div class="attempt-meta">
+          <span><i class="fa fa-check-circle"></i>
+            <span ng-bind="a.total_correct"></span>/<span ng-bind="a.total_questions"></span> correct
+          </span>
+          <span><i class="fa fa-flag-checkered"></i> Pass mark <span ng-bind="a.passing_score + '%'"></span></span>
+          <span ng-if="a.end_time"><i class="fa fa-calendar"></i> <span ng-bind="a.end_time"></span></span>
+          <span ng-if="!a.end_time"><i class="fa fa-calendar"></i> <span ng-bind="a.submitted_on"></span></span>
+        </div>
+      </div>
+      <div class="attempt-action">
+        <button type="button" class="btn-primary-action" ng-click="c.openAttempt(a.sys_id)" ng-disabled="c.loading">
+          <span ng-if="!c.loading"><i class="fa fa-search-plus"></i> View Answers</span>
+          <span ng-if="c.loading"><i class="fa fa-spinner fa-spin"></i> Loading...</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Attempt detail -->
+  <div ng-if="c.hasDetail()" class="attempt-detail">
+    <button type="button" class="btn-ghost back-link" ng-click="c.backToList()">
+      <i class="fa fa-chevron-left"></i> All results
+    </button>
+
+    <div class="detail-summary" ng-class="{'is-passed': c.data.detail.passed, 'is-failed': !c.data.detail.passed}">
+      <div class="detail-score" ng-class="{'passed': c.data.detail.passed, 'failed': !c.data.detail.passed}">
+        <span class="detail-score-value" ng-bind="c.data.detail.score + '%'"></span>
+      </div>
+      <div class="detail-summary-body">
+        <h3 ng-bind="c.data.detail.exam_name"></h3>
+        <p class="detail-verdict"
+           ng-class="c.data.detail.passed ? 'text-success' : 'text-danger'"
+           ng-bind="c.data.detail.passed ? 'Passed' : 'Not passed'"></p>
+        <div class="detail-meta">
+          <span><i class="fa fa-check"></i>
+            <span ng-bind="c.data.detail.total_correct"></span> correct of
+            <span ng-bind="c.data.detail.total_questions"></span>
+          </span>
+          <span><i class="fa fa-flag-checkered"></i> Pass mark <span ng-bind="c.data.detail.passing_score + '%'"></span></span>
+          <span ng-if="c.data.detail.flagged_count">
+            <i class="fa fa-flag"></i> <span ng-bind="c.data.detail.flagged_count"></span> flagged during exam
+          </span>
+          <span ng-if="c.data.detail.unanswered_count">
+            <i class="fa fa-minus-circle"></i> <span ng-bind="c.data.detail.unanswered_count"></span> unanswered
+          </span>
+          <span ng-if="c.data.detail.end_time">
+            <i class="fa fa-calendar"></i> <span ng-bind="c.data.detail.end_time"></span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="detail-filters" role="group" aria-label="Filter questions">
+      <button type="button" class="filter-chip" ng-class="{'active': c.filter === 'all'}" ng-click="c.setFilter('all')">
+        All (<span ng-bind="c.data.detail.responses.length"></span>)
+      </button>
+      <button type="button" class="filter-chip" ng-class="{'active': c.filter === 'incorrect'}" ng-click="c.setFilter('incorrect')">
+        Incorrect
+      </button>
+      <button type="button" class="filter-chip" ng-class="{'active': c.filter === 'flagged'}" ng-click="c.setFilter('flagged')">
+        Flagged (<span ng-bind="c.data.detail.flagged_count"></span>)
+      </button>
+      <button type="button" class="filter-chip" ng-class="{'active': c.filter === 'unanswered'}" ng-click="c.setFilter('unanswered')">
+        Unanswered (<span ng-bind="c.data.detail.unanswered_count"></span>)
+      </button>
+    </div>
+
+    <p class="no-match" ng-if="!c.visibleResponses().length">
+      <i class="fa fa-info-circle"></i> No questions match this filter.
+    </p>
+
+    <div class="response-card"
+         ng-repeat="row in c.visibleResponses() track by row.sys_id"
+         ng-class="row.outcomeClass">
+      <div class="response-head">
+        <span class="response-index">Q<span ng-bind="row.position"></span></span>
+        <span class="response-question" ng-bind="row.question_text"></span>
+        <span class="response-badges">
+          <span class="badge-flagged" ng-if="row.flagged_for_review">
+            <i class="fa fa-flag"></i> Flagged
+          </span>
+          <span class="badge-outcome" ng-class="row.outcomeClass" ng-bind="row.outcomeLabel"></span>
+        </span>
+      </div>
+
+      <ul class="response-options" ng-if="c.data.showAnswerKey">
+        <li ng-repeat="opt in row.options track by opt.sys_id" ng-class="c.optionClass(opt)">
+          <i class="fa option-mark"
+             ng-class="opt.is_correct ? 'fa-check-circle' : (opt.selected ? 'fa-times-circle' : 'fa-circle-o')"></i>
+          <span class="option-text" ng-bind="opt.answer_text"></span>
+          <span class="option-note" ng-if="c.optionNote(opt)" ng-bind="c.optionNote(opt)"></span>
+        </li>
+      </ul>
+
+      <div class="response-plain" ng-if="!c.data.showAnswerKey">
+        <p><strong>Your answer:</strong>
+          <span ng-if="row.answered" ng-bind="row.selected_answers.join(', ')"></span>
+          <span ng-if="!row.answered" class="text-muted">Not answered</span>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+]]></template>
+    </sp_widget>
+</record_update>

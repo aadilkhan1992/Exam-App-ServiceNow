@@ -1,0 +1,427 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_script_include">
+    <sys_script_include action="INSERT_OR_UPDATE">
+        <access>package_private</access>
+        <active>true</active>
+        <api_name>x_2319667_online_0.ExamSheetImporter</api_name>
+        <caller_access/>
+        <client_callable>false</client_callable>
+        <description>Creates an exam record from admin-supplied details, then parses an uploaded .xlsx question sheet (Q. No., Question Type, Question, Option A-E, Correct Option) into question and answer records for that exam.</description>
+        <mobile_callable>false</mobile_callable>
+        <name>ExamSheetImporter</name>
+        <sandbox_callable>false</sandbox_callable>
+        <script><![CDATA[var ExamSheetImporter = Class.create()
+
+ExamSheetImporter.prototype = {
+    EXAM_TABLE: 'x_2319667_online_0_exam',
+    QUESTION_TABLE: 'x_2319667_online_0_question',
+    ANSWER_TABLE: 'x_2319667_online_0_answer',
+    ATTEMPT_TABLE: 'x_2319667_online_0_attempt',
+    RESPONSE_TABLE: 'x_2319667_online_0_response',
+
+    // Option columns the sheet may carry, in presentation order.
+    OPTION_LETTERS: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'],
+
+    initialize: function () {},
+
+    /* ─────────────────────────────────────────────────────────────
+       Helpers
+       ───────────────────────────────────────────────────────────── */
+
+    // Collapses a header to a comparable token: "Q. No." -> "qno",
+    // "Option A" -> "optiona", "Correct Option" -> "correctoption".
+    _norm: function (value) {
+        return ('' + (value === null || value === undefined ? '' : value))
+            .toLowerCase()
+            .replace(/[^a-z0-9]/g, '')
+    },
+
+    _str: function (value) {
+        if (value === null || value === undefined) return ''
+        return ('' + value).replace(/\s+/g, ' ').trim()
+    },
+
+    _int: function (value, fallback) {
+        var parsed = parseInt(value, 10)
+        return isNaN(parsed) ? fallback : parsed
+    },
+
+    // Maps normalized header -> the literal header key used by getRow().
+    _buildHeaderMap: function (headers) {
+        var map = {}
+        if (!headers) return map
+        for (var i = 0; i < headers.length; i++) {
+            var raw = headers[i]
+            var key = this._norm(raw)
+            if (key && !map[key]) map[key] = raw
+        }
+        return map
+    },
+
+    _cell: function (row, headerMap, normalizedName) {
+        var literal = headerMap[normalizedName]
+        if (!literal) return ''
+        return this._str(row[literal])
+    },
+
+    // "B, C" -> {B:true, C:true}. Also tolerates "2", "Option B", "b/c", "B and C".
+    _parseCorrectLetters: function (raw) {
+        var letters = {}
+        var text = this._str(raw)
+        if (!text) return letters
+
+        var tokens = text.toUpperCase().split(/[^A-Z0-9]+/)
+        for (var i = 0; i < tokens.length; i++) {
+            var token = tokens[i]
+            if (!token || token === 'OPTION' || token === 'AND') continue
+
+            if (/^[A-J]$/.test(token)) {
+                letters[token] = true
+            } else if (/^\d+$/.test(token)) {
+                // 1 -> A, 2 -> B ...
+                var idx = parseInt(token, 10) - 1
+                if (idx >= 0 && idx < this.OPTION_LETTERS.length) {
+                    letters[this.OPTION_LETTERS[idx]] = true
+                }
+            }
+        }
+        return letters
+    },
+
+    _isMultiSelectType: function (raw) {
+        return this._norm(raw).indexOf('multipleselect') > -1
+    },
+
+    /* ─────────────────────────────────────────────────────────────
+       Ownership
+       ───────────────────────────────────────────────────────────── */
+
+    // A security_admin oversees every exam; everyone else only their own.
+    canSeeAllExams: function () {
+        return gs.hasRole('security_admin')
+    },
+
+    // Guards every mutating entry point so an exam id supplied by the client
+    // cannot be used to touch somebody else's exam.
+    canManageExam: function (examGr) {
+        if (!examGr) return false
+        if (this.canSeeAllExams()) return true
+        var owner = this._str(examGr.getValue('owner'))
+        // Legacy exams predate the owner field; only a security_admin may adopt them.
+        if (!owner) return false
+        return owner === ('' + gs.getUserID())
+    },
+
+    /* ─────────────────────────────────────────────────────────────
+       Step 1 — create the exam record
+       ───────────────────────────────────────────────────────────── */
+
+    createExam: function (payload) {
+        payload = payload || {}
+
+        var name = this._str(payload.name)
+        var questionCount = this._int(payload.question_count, 0)
+        var duration = this._int(payload.duration, 0)
+        var passingScore = this._int(payload.passing_score, 70)
+        var description = this._str(payload.description)
+
+        var errors = []
+        if (!name) errors.push('Exam name is required.')
+        if (name.length > 40) errors.push('Exam name must be 40 characters or fewer.')
+        if (questionCount < 0) errors.push('Number of questions cannot be negative.')
+        if (duration <= 0) errors.push('Exam time must be greater than zero minutes.')
+        if (passingScore < 0 || passingScore > 100) errors.push('Passing score must be between 0 and 100.')
+
+        if (errors.length) {
+            return { success: false, errors: errors }
+        }
+
+        var gr = new GlideRecord(this.EXAM_TABLE)
+        gr.initialize()
+        gr.setValue('name', name)
+        gr.setValue('description', description)
+        gr.setValue('question_count', questionCount)
+        gr.setValue('duration', duration)
+        gr.setValue('passing_score', passingScore)
+        // Stamps the author so the Exam Builder can scope the exam to them.
+        gr.setValue('owner', gs.getUserID())
+        // Stays hidden from candidates until questions import successfully.
+        gr.setValue('active', false)
+
+        var examId = gr.insert()
+        if (!examId) {
+            return { success: false, errors: ['Could not create the exam record. Check your permissions.'] }
+        }
+
+        return {
+            success: true,
+            exam_id: '' + examId,
+            name: name,
+            question_count: questionCount,
+            duration: duration,
+            passing_score: passingScore,
+        }
+    },
+
+    /* ─────────────────────────────────────────────────────────────
+       Step 2 — import questions and answers from the attachment
+       ───────────────────────────────────────────────────────────── */
+
+    importFromAttachment: function (examId, attachmentId, replaceExisting) {
+        examId = this._str(examId)
+        attachmentId = this._str(attachmentId)
+
+        var result = {
+            success: false,
+            questions_created: 0,
+            answers_created: 0,
+            rows_read: 0,
+            skipped: [],
+            warnings: [],
+            errors: [],
+        }
+
+        var exam = new GlideRecord(this.EXAM_TABLE)
+        if (!examId || !exam.get(examId)) {
+            result.errors.push('The exam record could not be found.')
+            return result
+        }
+
+        if (!this.canManageExam(exam)) {
+            result.errors.push('You can only import questions into an exam that you created.')
+            return result
+        }
+
+        var attachment = new GlideRecord('sys_attachment')
+        if (!attachmentId || !attachment.get(attachmentId)) {
+            result.errors.push('The uploaded file could not be found.')
+            return result
+        }
+        // The file must actually belong to this exam record.
+        if (
+            this._str(attachment.getValue('table_name')) !== this.EXAM_TABLE ||
+            this._str(attachment.getValue('table_sys_id')) !== examId
+        ) {
+            result.errors.push('The uploaded file is not attached to this exam.')
+            return result
+        }
+
+        var fileName = this._str(attachment.getValue('file_name')).toLowerCase()
+        if (fileName.slice(-5) !== '.xlsx' && fileName.slice(-4) !== '.xls') {
+            result.errors.push('Only .xlsx or .xls spreadsheets are supported.')
+            return result
+        }
+
+        if (replaceExisting) {
+            var guard = this._assertSafeToReplace(examId)
+            if (guard) {
+                result.errors.push(guard)
+                return result
+            }
+            this._deleteExistingQuestions(examId)
+        }
+
+        var parser = new sn_impex.GlideExcelParser()
+        var parsed = false
+        try {
+            var stream = new GlideSysAttachment().getContentStream(attachmentId)
+            parsed = parser.parse(stream)
+        } catch (e) {
+            result.errors.push('The spreadsheet could not be read: ' + e)
+            return result
+        }
+
+        if (!parsed) {
+            var parseError = ''
+            try {
+                parseError = this._str(parser.getErrorMessage())
+            } catch (ignored) {
+                parseError = ''
+            }
+            result.errors.push(parseError || 'The spreadsheet could not be parsed.')
+            return result
+        }
+
+        var headerMap = this._buildHeaderMap(parser.getColumnHeaders())
+
+        if (!headerMap['question']) {
+            result.errors.push(
+                'The sheet has no "Question" column. Expected headers: Q. No., Question Type, Question, Option A-E, Correct Option.'
+            )
+            try {
+                parser.close()
+            } catch (ignored2) {}
+            return result
+        }
+
+        var sequence = 0
+        while (parser.next()) {
+            var row = parser.getRow()
+            result.rows_read++
+            var sheetRow = result.rows_read + 1 // +1 for the header row, for human-readable messages
+
+            var questionText = this._cell(row, headerMap, 'question')
+            if (!questionText) {
+                // Blank trailing rows are normal in spreadsheets — ignore silently.
+                if (this._rowIsEmpty(row)) continue
+                result.skipped.push('Row ' + sheetRow + ': no question text.')
+                continue
+            }
+
+            var options = this._collectOptions(row, headerMap)
+            if (options.length < 2) {
+                result.skipped.push('Row ' + sheetRow + ': needs at least 2 answer options.')
+                continue
+            }
+
+            var correctLetters = this._parseCorrectLetters(this._cell(row, headerMap, 'correctoption'))
+            var correctPresent = 0
+            for (var c = 0; c < options.length; c++) {
+                if (correctLetters[options[c].letter]) correctPresent++
+            }
+            if (correctPresent === 0) {
+                result.skipped.push(
+                    'Row ' + sheetRow + ': "Correct Option" is missing or does not match any filled option.'
+                )
+                continue
+            }
+
+            var questionType = this._cell(row, headerMap, 'questiontype')
+            if (correctPresent > 1 && questionType && !this._isMultiSelectType(questionType)) {
+                result.warnings.push(
+                    'Row ' + sheetRow + ': marked single-select but has ' + correctPresent + ' correct options; imported as multi-select.'
+                )
+            }
+
+            sequence++
+            var order = this._int(this._cell(row, headerMap, 'qno'), sequence)
+
+            var questionGr = new GlideRecord(this.QUESTION_TABLE)
+            questionGr.initialize()
+            questionGr.setValue('exam', examId)
+            questionGr.setValue('question_text', questionText.substring(0, 4000))
+            questionGr.setValue('order', order)
+            questionGr.setValue('points', 1)
+            questionGr.setValue('active', true)
+            var questionId = questionGr.insert()
+
+            if (!questionId) {
+                result.skipped.push('Row ' + sheetRow + ': the question record could not be saved.')
+                sequence--
+                continue
+            }
+
+            result.questions_created++
+
+            for (var o = 0; o < options.length; o++) {
+                var option = options[o]
+                var answerGr = new GlideRecord(this.ANSWER_TABLE)
+                answerGr.initialize()
+                answerGr.setValue('question', questionId)
+                answerGr.setValue('answer_text', option.text.substring(0, 500))
+                answerGr.setValue('is_correct', !!correctLetters[option.letter])
+                answerGr.setValue('order', o + 1)
+                if (answerGr.insert()) result.answers_created++
+            }
+        }
+
+        try {
+            parser.close()
+        } catch (ignored3) {}
+
+        if (result.questions_created === 0) {
+            result.errors.push('No usable questions were found in the spreadsheet.')
+            return result
+        }
+
+        // Reconcile the configured question count with what actually imported.
+        var configured = this._int(exam.getValue('question_count'), 0)
+        if (configured > result.questions_created) {
+            exam.setValue('question_count', result.questions_created)
+            result.warnings.push(
+                'Only ' +
+                    result.questions_created +
+                    ' questions were imported, so the exam now asks all ' +
+                    result.questions_created +
+                    ' instead of ' +
+                    configured +
+                    '.'
+            )
+        }
+        // Publish the exam now that it has a usable question bank.
+        exam.setValue('active', true)
+        exam.update()
+
+        result.success = true
+        result.exam_id = examId
+        result.exam_name = this._str(exam.getValue('name'))
+        result.question_count = this._int(exam.getValue('question_count'), 0)
+        result.bank_size = result.questions_created
+        return result
+    },
+
+    /* ─────────────────────────────────────────────────────────────
+       Internals
+       ───────────────────────────────────────────────────────────── */
+
+    _collectOptions: function (row, headerMap) {
+        var options = []
+        for (var i = 0; i < this.OPTION_LETTERS.length; i++) {
+            var letter = this.OPTION_LETTERS[i]
+            var text = this._cell(row, headerMap, 'option' + letter.toLowerCase())
+            if (text) options.push({ letter: letter, text: text })
+        }
+        return options
+    },
+
+    _rowIsEmpty: function (row) {
+        for (var key in row) {
+            if (this._str(row[key])) return false
+        }
+        return true
+    },
+
+    // Refuses to wipe a question bank that historical attempt responses point at.
+    _assertSafeToReplace: function (examId) {
+        var attempts = new GlideRecord(this.ATTEMPT_TABLE)
+        attempts.addQuery('exam', examId)
+        attempts.setLimit(1)
+        attempts.query()
+        if (attempts.hasNext()) {
+            return 'This exam already has recorded attempts, so its existing questions cannot be replaced.'
+        }
+        return ''
+    },
+
+    _deleteExistingQuestions: function (examId) {
+        var questions = new GlideRecord(this.QUESTION_TABLE)
+        questions.addQuery('exam', examId)
+        questions.query()
+        while (questions.next()) {
+            var answers = new GlideRecord(this.ANSWER_TABLE)
+            answers.addQuery('question', questions.getUniqueValue())
+            answers.query()
+            answers.deleteMultiple()
+        }
+        var toDelete = new GlideRecord(this.QUESTION_TABLE)
+        toDelete.addQuery('exam', examId)
+        toDelete.query()
+        toDelete.deleteMultiple()
+    },
+
+    type: 'ExamSheetImporter',
+}
+]]></script>
+        <sys_class_name>sys_script_include</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-09 02:53:54</sys_created_on>
+        <sys_id>a3edd25f3bf7440d91350cd95bad6cb0</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>ExamSheetImporter</sys_name>
+        <sys_package display_value="Online Exam Portal" source="x_2319667_online_0">6b49fd06837013107925ccc6feaad3a2</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Online Exam Portal">6b49fd06837013107925ccc6feaad3a2</sys_scope>
+        <sys_update_name>sys_script_include_a3edd25f3bf7440d91350cd95bad6cb0</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-09 02:53:54</sys_updated_on>
+    </sys_script_include>
+</record_update>
