@@ -1,334 +1,1070 @@
 <?xml version="1.0" encoding="UTF-8"?><record_update table="sp_widget">
     <sp_widget action="INSERT_OR_UPDATE">
         <category>custom</category>
-        <client_script><![CDATA[api.controller = function() {
+        <client_script><![CDATA[api.controller = function ($location, $anchorScroll) {
     var c = this;
 
-    c.startExam = function(examId) {
+    c.startExam = function (examId) {
         window.location.href = '?id=x_2319667_online_0_exam&exam_id=' + examId;
     };
 
-    c.goMyResults = function() {
+    c.goMyResults = function () {
         window.location.href = '?id=x_2319667_online_0_my_results';
     };
 
-    c.goStayTuned = function() {
+    c.goStayTuned = function () {
         window.location.href = '?id=x_2319667_online_0_stay_tuned';
+    };
+
+    c.scrollToExams = function () {
+        var el = document.getElementById('available-exams');
+        if (el && el.scrollIntoView) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    };
+
+    function isActivationKey(event) {
+        return event.keyCode === 13 || event.keyCode === 32;
+    }
+
+    c.cardKeydown = function (event, examId) {
+        if (!isActivationKey(event)) return;
+        event.preventDefault();
+        c.startExam(examId);
+    };
+
+    c.tileKeydown = function (event, target) {
+        if (!isActivationKey(event)) return;
+        event.preventDefault();
+        if (target === 'results') {
+            c.goMyResults();
+        } else {
+            c.goStayTuned();
+        }
     };
 };
 ]]></client_script>
         <controller_as>c</controller_as>
-        <css>/* ── Home Widget — Premium Design ────────────────────────── */
+        <css>/* ══════════════════════════════════════════════════════════════
+   Home Widget — Premium Design
+   ══════════════════════════════════════════════════════════════ */
+
+$oep-ink: #0f1b2d;
+$oep-ink-soft: #52627a;
+$oep-accent: #5b8def;
+$oep-accent-deep: #2b4fd6;
+$oep-violet: #8b5cf6;
+$oep-radius: 18px;
+$oep-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
 .home-container {
-  max-width: 1140px;
-  margin: 0 auto;
-  padding: 0 20px 40px;
+    position: relative;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 26px 16px 64px;
+    color: $oep-ink;
 }
 
-/* ── Hero Section ─────────────────────────────────────────── */
+/* ── Interaction hygiene: pointer cursor, no text caret, no
+      accidental text selection on clickable surfaces ────────── */
+.home-container .hero-cta,
+.home-container .hero-stat,
+.home-container .exam-card,
+.home-container .exam-card *,
+.home-container .btn-start-exam,
+.home-container .quick-tile,
+.home-container .quick-tile *,
+.home-container .section-count,
+.home-container .exam-badge,
+.home-container .meta-pill {
+    cursor: pointer;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.home-container .hero-cta,
+.home-container .exam-card,
+.home-container .btn-start-exam,
+.home-container .quick-tile {
+    outline: none;
+}
+
+.home-container .hero-cta:focus-visible,
+.home-container .exam-card:focus-visible,
+.home-container .btn-start-exam:focus-visible,
+.home-container .quick-tile:focus-visible {
+    outline: 3px solid $oep-accent-deep;
+    outline-offset: 3px;
+}
+
+/* ══ Hero ══════════════════════════════════════════════════ */
 .hero-section {
-  position: relative;
-  padding: 60px 30px;
-  margin-bottom: 40px;
-  background: linear-gradient(135deg, $brand-primary 0%, darken($brand-primary, 12%) 50%, darken($brand-primary, 20%) 100%);
-  color: #fff;
-  border-radius: 16px;
-  overflow: hidden;
-  text-align: center;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 44px;
+    padding: 0;
+    border-radius: 26px;
+    background: linear-gradient(135deg, #10203c 0%, #16294a 45%, #1d1b44 100%);
+    box-shadow: 0 26px 60px -24px rgba(16, 32, 60, 0.75), 0 2px 0 rgba(255, 255, 255, 0.06) inset;
+    isolation: isolate;
 }
 
+.hero-aurora {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+}
+
+.aurora-blob {
+    position: absolute;
+    display: block;
+    border-radius: 50%;
+    filter: blur(64px);
+    opacity: 0.5;
+    will-change: transform;
+}
+
+.aurora-blob.blob-1 {
+    top: -140px;
+    left: -80px;
+    width: 420px;
+    height: 420px;
+    background: radial-gradient(circle, #3b82f6 0%, rgba(59, 130, 246, 0) 70%);
+    animation: oep-drift-a 18s $oep-ease infinite alternate;
+}
+
+.aurora-blob.blob-2 {
+    right: -120px;
+    bottom: -180px;
+    width: 460px;
+    height: 460px;
+    background: radial-gradient(circle, #8b5cf6 0%, rgba(139, 92, 246, 0) 70%);
+    animation: oep-drift-b 22s $oep-ease infinite alternate;
+}
+
+.aurora-blob.blob-3 {
+    top: 20%;
+    left: 45%;
+    width: 320px;
+    height: 320px;
+    background: radial-gradient(circle, #06b6d4 0%, rgba(6, 182, 212, 0) 70%);
+    animation: oep-drift-c 26s $oep-ease infinite alternate;
+}
+
+@keyframes oep-drift-a {
+    to {
+        transform: translate3d(90px, 60px, 0) scale(1.15);
+    }
+}
+
+@keyframes oep-drift-b {
+    to {
+        transform: translate3d(-110px, -70px, 0) scale(1.2);
+    }
+}
+
+@keyframes oep-drift-c {
+    to {
+        transform: translate3d(-70px, 80px, 0) scale(0.85);
+    }
+}
+
+/* Fine grid texture over the aurora for a crafted, non-flat feel */
 .hero-section::before {
-  content: '';
-  position: absolute;
-  top: -50%;
-  left: -50%;
-  width: 200%;
-  height: 200%;
-  background: repeating-linear-gradient(
-    45deg,
-    transparent,
-    transparent 20px,
-    rgba(255, 255, 255, 0.03) 20px,
-    rgba(255, 255, 255, 0.03) 40px
-  );
-  animation: heroShimmer 20s linear infinite;
-  pointer-events: none;
-}
-
-@keyframes heroShimmer {
-  0% { transform: translate(0, 0); }
-  100% { transform: translate(40px, 40px); }
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background-image: linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: radial-gradient(ellipse at 50% 0%, #000 10%, transparent 72%);
+    -webkit-mask-image: radial-gradient(ellipse at 50% 0%, #000 10%, transparent 72%);
+    pointer-events: none;
 }
 
 .hero-section::after {
-  content: '';
-  position: absolute;
-  bottom: -60px;
-  right: -40px;
-  width: 200px;
-  height: 200px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.06);
-  pointer-events: none;
+    content: '';
+    position: absolute;
+    inset: auto 0 0 0;
+    z-index: 1;
+    height: 140px;
+    background: linear-gradient(to top, rgba(255, 255, 255, 0.07), transparent);
+    pointer-events: none;
+}
+
+.hero-inner {
+    position: relative;
+    z-index: 2;
+    padding: 58px 46px 48px;
+    text-align: center;
+}
+
+.hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 18px;
+    padding: 7px 16px;
+    border-radius: 100px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(10px);
+    color: #dbeafe;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+}
+
+.hero-eyebrow i {
+    color: #fbbf24;
 }
 
 .hero-title {
-  position: relative;
-  font-size: 36px;
-  font-weight: 700;
-  margin-bottom: 12px;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-  letter-spacing: -0.5px;
+    margin: 0 0 16px;
+    font-size: 54px;
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -1.4px;
+    background: linear-gradient(120deg, #ffffff 15%, #bfdbfe 55%, #ddd6fe 95%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: #fff;
 }
 
 .hero-subtitle {
-  position: relative;
-  font-size: 17px;
-  opacity: 0.88;
-  max-width: 520px;
-  margin: 0 auto;
-  line-height: 1.6;
+    max-width: 660px;
+    margin: 0 auto 30px;
+    color: rgba(226, 232, 240, 0.88);
+    font-size: 17px;
+    line-height: 1.6;
 }
 
+/* ── Hero CTAs ────────────────────────────────────────────── */
+.hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 14px;
+    margin-bottom: 40px;
+}
+
+.hero-cta {
+    position: relative;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 30px;
+    border-radius: 100px;
+    border: none;
+    font-size: 15px;
+    font-weight: 700;
+    transition: transform 0.35s $oep-ease, box-shadow 0.35s $oep-ease, background 0.35s ease;
+}
+
+.hero-cta.primary {
+    background: linear-gradient(135deg, #60a5fa, #4f46e5);
+    color: #fff;
+    box-shadow: 0 14px 34px -12px rgba(79, 70, 229, 0.9);
+}
+
+.hero-cta.ghost {
+    border: 2px solid rgba(255, 255, 255, 0.34);
+    background: rgba(255, 255, 255, 0.07);
+    color: #fff;
+    backdrop-filter: blur(8px);
+}
+
+.hero-cta::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -120%;
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+    transform: skewX(-18deg);
+    transition: left 0.75s $oep-ease;
+}
+
+.hero-cta:hover,
+.hero-cta:focus {
+    color: #fff;
+    transform: translateY(-3px);
+}
+
+.hero-cta.primary:hover {
+    box-shadow: 0 22px 44px -12px rgba(79, 70, 229, 1);
+}
+
+.hero-cta.ghost:hover {
+    background: rgba(255, 255, 255, 0.16);
+    border-color: rgba(255, 255, 255, 0.6);
+}
+
+.hero-cta:hover::after {
+    left: 130%;
+}
+
+/* ── Hero stats ───────────────────────────────────────────── */
 .hero-stats {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  gap: 30px;
-  margin-top: 28px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 14px;
 }
 
 .hero-stat {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: rgba(255, 255, 255, 0.15);
-  padding: 8px 18px;
-  border-radius: 20px;
-  font-size: 14px;
-  backdrop-filter: blur(4px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-width: 142px;
+    padding: 18px 24px;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(14px);
+    transition: transform 0.4s $oep-ease, background 0.4s ease, border-color 0.4s ease,
+        box-shadow 0.4s ease;
 }
 
 .hero-stat i {
-  font-size: 16px;
+    margin-bottom: 6px;
+    color: #93c5fd;
+    font-size: 19px;
+    transition: transform 0.4s $oep-ease, color 0.3s ease;
 }
 
-/* ── Icon Cards ───────────────────────────────────────────── */
-.icon-links-section {
-  margin-bottom: 44px;
+.hero-stat-value {
+    color: #fff;
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.1;
 }
 
-.section-heading {
-  font-size: 22px;
-  font-weight: 700;
-  color: $text-color;
-  margin-bottom: 24px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
+.hero-stat-label {
+    color: rgba(203, 213, 225, 0.85);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
 }
 
-.section-heading::after {
-  content: '';
-  flex: 1;
-  height: 2px;
-  background: linear-gradient(to right, $brand-primary, transparent);
-  border-radius: 2px;
+.hero-stat:hover {
+    transform: translateY(-6px);
+    background: rgba(255, 255, 255, 0.16);
+    border-color: rgba(147, 197, 253, 0.6);
+    box-shadow: 0 18px 36px -16px rgba(0, 0, 0, 0.6);
 }
 
-.icon-card {
-  text-align: center;
-  padding: 28px 16px 22px;
-  margin-bottom: 20px;
-  background: #fff;
-  border: 1px solid rgba(0, 0, 0, 0.06);
-  border-radius: 14px;
-  cursor: pointer;
-  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+.hero-stat:hover i {
+    transform: translateY(-3px) scale(1.18);
+    color: #fff;
 }
 
-.icon-card:hover {
-  transform: translateY(-6px);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.1);
-  border-color: rgba(0, 128, 163, 0.15);
+/* ══ Section headings ══════════════════════════════════════ */
+.section-head {
+    margin-bottom: 26px;
 }
 
-.icon-circle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  margin-bottom: 14px;
-  font-size: 24px;
-  color: #fff;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+.section-head.compact {
+    margin-bottom: 16px;
 }
 
-.icon-circle.blue    { background: linear-gradient(135deg, #2196F3, #1565C0); }
-.icon-circle.green   { background: linear-gradient(135deg, #4CAF50, #2E7D32); }
-.icon-circle.orange  { background: linear-gradient(135deg, #FF9800, #E65100); }
-.icon-circle.purple  { background: linear-gradient(135deg, #9C27B0, #6A1B9A); }
-.icon-circle.teal    { background: linear-gradient(135deg, #009688, #00695C); }
-.icon-circle.gray    { background: linear-gradient(135deg, #607D8B, #37474F); }
-
-.icon-card h4 {
-  color: $text-color;
-  font-size: 14px;
-  font-weight: 600;
-  margin: 0 0 4px;
+.section-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 10px;
+    padding: 5px 13px;
+    border-radius: 100px;
+    background: rgba(91, 141, 239, 0.12);
+    color: $oep-accent-deep;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
 }
 
-.icon-card .icon-desc {
-  font-size: 12px;
-  color: $text-muted;
-  margin: 0;
+.section-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 8px;
+    color: $oep-ink;
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -0.7px;
 }
 
-/* ── Exam Cards ───────────────────────────────────────────── */
+.section-title.small {
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+    color: $oep-ink-soft;
+    text-transform: uppercase;
+    letter-spacing: 1.4px;
+    font-size: 13px;
+}
+
+.section-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 34px;
+    padding: 0 10px;
+    border-radius: 100px;
+    background: linear-gradient(135deg, $oep-accent, $oep-accent-deep);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 800;
+    box-shadow: 0 8px 18px -8px rgba(43, 79, 214, 0.9);
+}
+
+.section-sub {
+    margin: 0;
+    color: $oep-ink-soft;
+    font-size: 15px;
+}
+
+/* ══ Available Exams — primary section ═════════════════════ */
 .exams-section {
-  margin-bottom: 40px;
+    position: relative;
+    margin-bottom: 56px;
+    padding: 30px 28px 34px;
+    border-radius: 26px;
+    border: 1px solid rgba(15, 27, 45, 0.07);
+    background: linear-gradient(170deg, #ffffff 0%, #f6f9ff 100%);
+    box-shadow: 0 20px 50px -34px rgba(15, 27, 45, 0.5);
+}
+
+.exams-section::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 28px;
+    right: 28px;
+    height: 4px;
+    border-radius: 0 0 6px 6px;
+    background: linear-gradient(90deg, $oep-accent, $oep-violet, #06b6d4);
+}
+
+.exam-grid {
+    margin-top: 4px;
 }
 
 .exam-card-wrapper {
-  margin-bottom: 24px;
+    margin-bottom: 24px;
 }
 
+/* ── Exam card ────────────────────────────────────────────── */
 .exam-card {
-  position: relative;
-  border: none;
-  border-radius: 14px;
-  overflow: hidden;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
-  border-left: 4px solid $brand-primary;
-  background: #fff;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 286px;
+    padding: 26px 26px 24px;
+    border-radius: $oep-radius;
+    border: 1px solid rgba(15, 27, 45, 0.08);
+    background: #fff;
+    box-shadow: 0 6px 18px -10px rgba(15, 27, 45, 0.3);
+    transition: transform 0.45s $oep-ease, box-shadow 0.45s $oep-ease, border-color 0.45s ease;
 }
 
-.exam-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
-  border-left-width: 6px;
+.card-rail {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 5px;
+    height: 100%;
+    background: linear-gradient(to bottom, $oep-accent, $oep-violet);
+    transform: scaleY(0.22);
+    transform-origin: top;
+    transition: transform 0.55s $oep-ease;
 }
 
-.exam-card .panel-body {
-  padding: 22px 20px;
+.card-shimmer {
+    position: absolute;
+    top: 0;
+    left: -140%;
+    width: 70%;
+    height: 100%;
+    background: linear-gradient(100deg, transparent, rgba(91, 141, 239, 0.14), transparent);
+    transform: skewX(-20deg);
+    transition: left 0.9s $oep-ease;
+    pointer-events: none;
+}
+
+.exam-card:hover,
+.exam-card:focus-within {
+    transform: translateY(-8px);
+    border-color: rgba(91, 141, 239, 0.45);
+    box-shadow: 0 32px 60px -26px rgba(43, 79, 214, 0.55), 0 0 0 1px rgba(91, 141, 239, 0.18);
+}
+
+.exam-card:hover .card-rail,
+.exam-card:focus-within .card-rail {
+    transform: scaleY(1);
+}
+
+.exam-card:hover .card-shimmer,
+.exam-card:focus-within .card-shimmer {
+    left: 150%;
+}
+
+.exam-card-main {
+    position: relative;
+    z-index: 1;
+    flex: 1 1 auto;
+    padding-left: 8px;
+    transition: transform 0.45s $oep-ease, opacity 0.35s ease;
+}
+
+.exam-card-top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
 }
 
 .exam-badge {
-  position: absolute;
-  top: 14px;
-  right: -28px;
-  background: $brand-success;
-  color: #fff;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  padding: 4px 32px;
-  transform: rotate(45deg);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 13px;
+    border-radius: 100px;
+    background: rgba(16, 185, 129, 0.12);
+    color: #047857;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+}
+
+.exam-badge.random {
+    background: rgba(139, 92, 246, 0.13);
+    color: #6d28d9;
+}
+
+/* Only the owner (or a security admin) ever sees a private exam listed. */
+.exam-badge.private {
+    background: rgba(245, 158, 11, 0.16);
+    color: #b45309;
+}
+
+.badge-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #10b981;
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6);
+    animation: oep-pulse 2.2s infinite;
+}
+
+@keyframes oep-pulse {
+    70% {
+        box-shadow: 0 0 0 9px rgba(16, 185, 129, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+    }
 }
 
 .exam-name {
-  color: $text-color;
-  font-weight: 700;
-  font-size: 17px;
-  margin: 0 0 8px;
+    margin: 0 0 10px;
+    color: $oep-ink;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.4px;
+    line-height: 1.25;
 }
 
 .exam-description {
-  color: $text-muted;
-  font-size: 13px;
-  line-height: 1.5;
-  margin-bottom: 16px;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  min-height: 40px;
+    margin: 0 0 18px;
+    color: $oep-ink-soft;
+    font-size: 14px;
+    line-height: 1.6;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
 }
 
 .exam-meta {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 16px;
-  flex-wrap: wrap;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
 }
 
 .meta-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 12px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 600;
-  background: rgba(0, 128, 163, 0.08);
-  color: $brand-primary;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 13px;
+    border-radius: 100px;
+    border: 1px solid rgba(15, 27, 45, 0.09);
+    background: #f8fafc;
+    color: $oep-ink-soft;
+    font-size: 12.5px;
+    font-weight: 600;
+    transition: transform 0.3s $oep-ease, background 0.3s ease, color 0.3s ease,
+        border-color 0.3s ease;
 }
 
 .meta-pill i {
-  font-size: 11px;
+    color: $oep-accent;
 }
 
+.exam-card:hover .meta-pill {
+    transform: translateY(-2px);
+    border-color: rgba(91, 141, 239, 0.3);
+    background: rgba(91, 141, 239, 0.08);
+    color: $oep-accent-deep;
+}
+
+.card-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: #94a3b8;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.exam-card:hover .card-hint,
+.exam-card:focus-within .card-hint {
+    opacity: 0;
+    transform: translateX(-6px);
+}
+
+/* ── The amazing bit: a right-hand brief panel that slides in ─ */
+.exam-reveal {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: 57%;
+    height: 100%;
+    padding: 26px 24px;
+    background: linear-gradient(145deg, rgba(16, 32, 60, 0.97), rgba(45, 27, 80, 0.97));
+    backdrop-filter: blur(6px);
+    box-shadow: -24px 0 46px -24px rgba(15, 27, 45, 0.75);
+    transform: translateX(104%);
+    opacity: 0;
+    transition: transform 0.55s $oep-ease, opacity 0.4s ease;
+}
+
+.exam-reveal::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 3px;
+    height: 100%;
+    background: linear-gradient(to bottom, #60a5fa, #a78bfa);
+}
+
+.exam-card:hover .exam-reveal,
+.exam-card:focus-within .exam-reveal {
+    transform: translateX(0);
+    opacity: 1;
+}
+
+.reveal-eyebrow {
+    margin-bottom: 14px;
+    color: #a5b4fc;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 1.6px;
+    text-transform: uppercase;
+}
+
+.reveal-list {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 18px;
+}
+
+.reveal-list li {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    opacity: 0;
+    transform: translateX(16px);
+    transition: opacity 0.4s ease, transform 0.5s $oep-ease;
+}
+
+.exam-card:hover .reveal-list li,
+.exam-card:focus-within .reveal-list li {
+    opacity: 1;
+    transform: translateX(0);
+}
+
+/* Staggered cascade so the rows fan in rather than appearing at once */
+.exam-card:hover .reveal-list li:nth-child(1),
+.exam-card:focus-within .reveal-list li:nth-child(1) {
+    transition-delay: 0.12s;
+}
+.exam-card:hover .reveal-list li:nth-child(2),
+.exam-card:focus-within .reveal-list li:nth-child(2) {
+    transition-delay: 0.18s;
+}
+.exam-card:hover .reveal-list li:nth-child(3),
+.exam-card:focus-within .reveal-list li:nth-child(3) {
+    transition-delay: 0.24s;
+}
+.exam-card:hover .reveal-list li:nth-child(4),
+.exam-card:focus-within .reveal-list li:nth-child(4) {
+    transition-delay: 0.3s;
+}
+.exam-card:hover .reveal-list li:nth-child(5),
+.exam-card:focus-within .reveal-list li:nth-child(5) {
+    transition-delay: 0.36s;
+}
+
+.reveal-list li:last-child {
+    border-bottom: none;
+}
+
+.reveal-list i {
+    flex-shrink: 0;
+    width: 15px;
+    color: #93c5fd;
+    font-size: 12.5px;
+    text-align: center;
+}
+
+.reveal-label {
+    flex: 1 1 auto;
+    color: rgba(203, 213, 225, 0.82);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.reveal-value {
+    flex-shrink: 0;
+    color: #fff;
+    font-size: 12.5px;
+    font-weight: 800;
+}
+
+.reveal-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 18px;
+    border-radius: 100px;
+    background: linear-gradient(135deg, #60a5fa, #6366f1);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    box-shadow: 0 12px 26px -12px rgba(99, 102, 241, 0.95);
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.4s ease 0.3s, transform 0.5s $oep-ease 0.3s;
+}
+
+.exam-card:hover .reveal-cta,
+.exam-card:focus-within .reveal-cta {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* ── Explicit start button (always available, keyboard-safe) ─ */
 .btn-start-exam {
-  display: block;
-  width: 100%;
-  padding: 10px 20px;
-  border: none;
-  border-radius: 22px;
-  background: linear-gradient(135deg, $brand-primary, darken($brand-primary, 10%));
-  color: #fff;
-  font-weight: 600;
-  font-size: 14px;
-  letter-spacing: 0.3px;
-  transition: box-shadow 0.25s ease, transform 0.2s ease;
-  cursor: pointer;
+    position: relative;
+    z-index: 4;
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    margin-left: 8px;
+    padding: 12px 26px;
+    border: none;
+    border-radius: 100px;
+    background: linear-gradient(135deg, $oep-accent, $oep-accent-deep);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    box-shadow: 0 12px 26px -14px rgba(43, 79, 214, 0.95);
+    transition: transform 0.35s $oep-ease, box-shadow 0.35s $oep-ease, gap 0.3s ease;
 }
 
 .btn-start-exam:hover,
 .btn-start-exam:focus {
-  box-shadow: 0 4px 16px rgba(0, 128, 163, 0.35);
-  transform: translateY(-1px);
-  color: #fff;
-  text-decoration: none;
+    color: #fff;
+    gap: 14px;
+    transform: translateY(-3px);
+    box-shadow: 0 20px 36px -14px rgba(43, 79, 214, 1);
 }
 
+/* ── Empty state ──────────────────────────────────────────── */
 .no-exams-state {
-  padding: 50px 20px;
-  color: $text-muted;
+    padding: 52px 24px;
+    border-radius: $oep-radius;
+    border: 1px dashed rgba(15, 27, 45, 0.16);
+    background: #fff;
+    text-align: center;
 }
 
-.no-exams-state i {
-  margin-bottom: 12px;
-  opacity: 0.5;
-}
-
-/* ── Responsive ───────────────────────────────────────────── */
-@media (max-width: 768px) {
-  .hero-section {
-    padding: 36px 20px;
-    border-radius: 12px;
-  }
-  .hero-title {
-    font-size: 26px;
-  }
-  .hero-stats {
-    flex-direction: column;
+.no-exams-icon {
+    display: inline-flex;
     align-items: center;
-    gap: 10px;
-  }
-  .icon-card {
-    padding: 20px 12px 16px;
-  }
-  .icon-circle {
-    width: 50px;
-    height: 50px;
-    font-size: 20px;
-  }
+    justify-content: center;
+    width: 76px;
+    height: 76px;
+    margin-bottom: 16px;
+    border-radius: 50%;
+    background: rgba(91, 141, 239, 0.1);
+    color: $oep-accent;
+    font-size: 30px;
+}
+
+.no-exams-state h4 {
+    margin: 0 0 6px;
+    color: $oep-ink;
+    font-weight: 800;
+}
+
+.no-exams-state p {
+    margin: 0;
+    color: $oep-ink-soft;
+}
+
+/* ══ Quick Links — compact secondary strip ═════════════════ */
+.icon-links-section {
+    margin-bottom: 8px;
+}
+
+.quick-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(188px, 1fr));
+    gap: 12px;
+}
+
+.quick-tile {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    border: 1px solid rgba(15, 27, 45, 0.07);
+    background: #fff;
+    box-shadow: 0 3px 10px -6px rgba(15, 27, 45, 0.3);
+    transition: transform 0.4s $oep-ease, box-shadow 0.4s $oep-ease, border-color 0.4s ease;
+}
+
+.quick-tile::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    background: linear-gradient(90deg, $oep-accent, $oep-violet);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.45s $oep-ease;
+}
+
+.quick-tile:hover,
+.quick-tile:focus-visible {
+    transform: translateY(-4px);
+    border-color: rgba(91, 141, 239, 0.32);
+    box-shadow: 0 16px 30px -18px rgba(15, 27, 45, 0.55);
+}
+
+.quick-tile:hover::after,
+.quick-tile:focus-visible::after {
+    transform: scaleX(1);
+}
+
+.quick-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    color: #fff;
+    font-size: 16px;
+    transition: transform 0.45s $oep-ease, border-radius 0.45s ease, box-shadow 0.4s ease;
+}
+
+.quick-icon.blue {
+    background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+}
+.quick-icon.green {
+    background: linear-gradient(135deg, #10b981, #047857);
+}
+.quick-icon.orange {
+    background: linear-gradient(135deg, #f59e0b, #c2410c);
+}
+.quick-icon.purple {
+    background: linear-gradient(135deg, #a855f7, #6d28d9);
+}
+.quick-icon.teal {
+    background: linear-gradient(135deg, #06b6d4, #0e7490);
+}
+.quick-icon.gray {
+    background: linear-gradient(135deg, #64748b, #334155);
+}
+
+.quick-tile:hover .quick-icon,
+.quick-tile:focus-visible .quick-icon {
+    transform: rotate(-8deg) scale(1.1);
+    border-radius: 50%;
+    box-shadow: 0 10px 22px -10px rgba(15, 27, 45, 0.8);
+}
+
+.quick-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.quick-title {
+    color: $oep-ink;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.quick-desc {
+    color: #94a3b8;
+    font-size: 11.5px;
+    font-weight: 500;
+}
+
+.quick-tile.is-live .quick-title::after {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-left: 7px;
+    border-radius: 50%;
+    background: #10b981;
+    vertical-align: middle;
+}
+
+/* ══ Motion &amp; responsive ═══════════════════════════════════ */
+@media (prefers-reduced-motion: reduce) {
+    .aurora-blob,
+    .badge-dot {
+        animation: none;
+    }
+    .home-container *,
+    .home-container *::before,
+    .home-container *::after {
+        transition-duration: 0.01ms !important;
+        transition-delay: 0ms !important;
+    }
+}
+
+@media (max-width: 991px) {
+    .hero-title {
+        font-size: 42px;
+    }
+    .exam-reveal {
+        width: 64%;
+    }
+}
+
+@media (max-width: 768px) {
+    .home-container {
+        padding: 16px 12px 44px;
+    }
+    .hero-inner {
+        padding: 40px 22px 34px;
+    }
+    .hero-title {
+        font-size: 32px;
+        letter-spacing: -0.8px;
+    }
+    .hero-subtitle {
+        font-size: 15px;
+    }
+    .hero-actions .hero-cta {
+        flex: 1 1 100%;
+        justify-content: center;
+    }
+    .hero-stat {
+        flex: 1 1 100%;
+        min-width: 0;
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: 12px;
+        padding: 13px 18px;
+    }
+    .hero-stat i {
+        margin-bottom: 0;
+    }
+    .section-title {
+        font-size: 24px;
+    }
+    .exams-section {
+        padding: 22px 16px 24px;
+        border-radius: 20px;
+    }
+    .exams-section::before {
+        left: 16px;
+        right: 16px;
+    }
+    .exam-card {
+        min-height: 0;
+    }
+    .card-hint {
+        display: none;
+    }
+    /* Touch devices get the brief inline instead of a hover-only panel */
+    .exam-reveal {
+        position: static;
+        width: auto;
+        margin: 4px 0 18px;
+        padding: 18px;
+        border-radius: 14px;
+        transform: none;
+        opacity: 1;
+        box-shadow: none;
+    }
+    .exam-reveal .reveal-list li {
+        opacity: 1;
+        transform: none;
+    }
+    .exam-reveal .reveal-cta {
+        display: none;
+    }
+    .btn-start-exam {
+        width: calc(100% - 8px);
+        justify-content: center;
+    }
+    .quick-strip {
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    }
 }</css>
         <data_table>sp_instance</data_table>
         <demo_data/>
@@ -344,24 +1080,68 @@
         <option_schema/>
         <public>true</public>
         <roles/>
-        <script><![CDATA[(function() {
+        <script><![CDATA[(function () {
     data.exams = [];
     data.portalTitle = 'Online Exam Portal';
+    data.hasResults = false;
+
+    // Counts the active question bank for one exam. Plain GlideRecord keeps this
+    // free of the cross-scope privilege that GlideAggregate requires.
+    function activeQuestionCount(examId) {
+        var q = new GlideRecord('x_2319667_online_0_question');
+        q.addQuery('exam', examId);
+        q.addQuery('active', true);
+        q.query();
+        return q.getRowCount();
+    }
+
+    var importer = new ExamSheetImporter();
+    var userId = '' + gs.getUserID();
+    var seesEverything = importer.canSeeAllExams();
 
     var gr = new GlideRecord('x_2319667_online_0_exam');
+    // A deactivated exam never reaches the portal.
     gr.addQuery('active', true);
-		gr.orderByDesc('sys_updated_on');
+    if (!seesEverything) {
+        // Public exams are listed for everyone who signs in; a private exam is
+        // listed only for the user who created it. Exams that predate the
+        // visibility flag carry no value and stay public.
+        var visible = gr.addQuery('is_public', true);
+        visible.addOrCondition('is_public', '');
+        visible.addOrCondition('owner', userId);
+    }
+    gr.orderByDesc('sys_updated_on');
     gr.setLimit(20);
     gr.query();
     while (gr.next()) {
+        var examId = '' + gr.getUniqueValue();
+        var bankSize = activeQuestionCount(examId);
+        var configured = parseInt(gr.getValue('question_count'), 10) || 0;
+        var served = (configured > 0 && configured < bankSize) ? configured : bankSize;
+
         data.exams.push({
-            sys_id: gr.getUniqueValue(),
-            name: gr.getValue('name'),
-            description: gr.getValue('description'),
-            duration: gr.getValue('duration'),
-            passing_score: gr.getValue('passing_score')
+            sys_id: examId,
+            name: '' + gr.getValue('name'),
+            description: '' + (gr.getValue('description') || ''),
+            duration: parseInt(gr.getValue('duration'), 10) || 60,
+            passing_score: parseInt(gr.getValue('passing_score'), 10) || 70,
+            bank_size: bankSize,
+            question_count: served,
+            randomized: served > 0 && served < bankSize,
+            ready: served > 0,
+            is_private: !importer.isPublicExam(gr),
+            is_mine: ('' + gr.getValue('owner')) === userId
         });
     }
+
+    data.examCount = data.exams.length;
+
+    // Drives the "My Results" shortcut so we only invite users who have history.
+    var attempts = new GlideRecord('x_2319667_online_0_attempt');
+    attempts.addQuery('user', gs.getUserID());
+    attempts.setLimit(1);
+    attempts.query();
+    data.hasResults = attempts.hasNext();
 })();
 ]]></script>
         <servicenow>false</servicenow>
@@ -378,89 +1158,193 @@
         <sys_updated_by>admin</sys_updated_by>
         <sys_updated_on>2026-12-03 15:56:31</sys_updated_on>
         <template><![CDATA[<div class="home-container">
-  <!-- Hero Section -->
+  <!-- ══ Hero ══ -->
   <div class="hero-section">
-    <h1 class="hero-title">{{c.data.portalTitle}}</h1>
-    <p class="hero-subtitle">Test your knowledge, track your progress, and achieve your goals with our comprehensive exam platform.</p>
-    <div class="hero-stats">
-      <div class="hero-stat"><i class="fa fa-file-text"></i> Online Exams</div>
-      <div class="hero-stat"><i class="fa fa-clock-o"></i> Timed Tests</div>
-      <div class="hero-stat"><i class="fa fa-check-circle"></i> Instant Results</div>
+    <div class="hero-aurora" aria-hidden="true">
+      <span class="aurora-blob blob-1"></span>
+      <span class="aurora-blob blob-2"></span>
+      <span class="aurora-blob blob-3"></span>
     </div>
-  </div>
-
-  <!-- Quick Links -->
-  <div class="icon-links-section">
-    <h2 class="section-heading">Quick Links</h2>
-    <div class="row">
-      <div class="col-sm-4 col-xs-6">
-        <div class="icon-card" ng-click="c.goStayTuned()">
-          <div class="icon-circle blue"><i class="fa fa-book"></i></div>
-          <h4>Study Material</h4>
-          <p class="icon-desc">Review guides &amp; resources</p>
-        </div>
+    <div class="hero-inner">
+      <span class="hero-eyebrow"><i class="fa fa-bolt"></i> Assessment Platform</span>
+      <h1 class="hero-title">{{c.data.portalTitle}}</h1>
+      <p class="hero-subtitle">
+        Test your knowledge, track your progress, and achieve your goals with our comprehensive exam platform.
+      </p>
+      <div class="hero-actions">
+        <button type="button" class="hero-cta primary" ng-click="c.scrollToExams()">
+          <i class="fa fa-play-circle"></i> Browse Available Exams
+        </button>
+        <button type="button" class="hero-cta ghost" ng-click="c.goMyResults()">
+          <i class="fa fa-graduation-cap"></i>
+          <span ng-bind="c.data.hasResults ? 'View My Results' : 'My Results'"></span>
+        </button>
       </div>
-      <div class="col-sm-4 col-xs-6">
-        <div class="icon-card" ng-click="c.goMyResults()">
-          <div class="icon-circle green"><i class="fa fa-graduation-cap"></i></div>
-          <h4>My Results</h4>
-          <p class="icon-desc">View past scores &amp; answers</p>
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <i class="fa fa-file-text"></i>
+          <span class="hero-stat-value" ng-bind="c.data.examCount"></span>
+          <span class="hero-stat-label">Live Exams</span>
         </div>
-      </div>
-      <div class="col-sm-4 col-xs-6">
-        <div class="icon-card" ng-click="c.goStayTuned()">
-          <div class="icon-circle orange"><i class="fa fa-clock-o"></i></div>
-          <h4>Practice Tests</h4>
-          <p class="icon-desc">Prepare with mock exams</p>
+        <div class="hero-stat">
+          <i class="fa fa-clock-o"></i>
+          <span class="hero-stat-value">Timed</span>
+          <span class="hero-stat-label">Auto-submit</span>
         </div>
-      </div>
-      <div class="col-sm-4 col-xs-6">
-        <div class="icon-card" ng-click="c.goStayTuned()">
-          <div class="icon-circle purple"><i class="fa fa-users"></i></div>
-          <h4>Discussion Forum</h4>
-          <p class="icon-desc">Connect with peers</p>
-        </div>
-      </div>
-      <div class="col-sm-4 col-xs-6">
-        <div class="icon-card" ng-click="c.goStayTuned()">
-          <div class="icon-circle teal"><i class="fa fa-question-circle"></i></div>
-          <h4>Help &amp; Support</h4>
-          <p class="icon-desc">Get assistance anytime</p>
-        </div>
-      </div>
-      <div class="col-sm-4 col-xs-6">
-        <div class="icon-card" ng-click="c.goStayTuned()">
-          <div class="icon-circle gray"><i class="fa fa-cog"></i></div>
-          <h4>Settings</h4>
-          <p class="icon-desc">Manage your preferences</p>
+        <div class="hero-stat">
+          <i class="fa fa-check-circle"></i>
+          <span class="hero-stat-value">Instant</span>
+          <span class="hero-stat-label">Scored results</span>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Available Exams -->
-  <div class="exams-section">
-    <h2 class="section-heading">Available Exams</h2>
-    <div class="text-center no-exams-state" ng-if="!c.data.exams.length">
-      <i class="fa fa-inbox fa-3x"></i>
-      <p>No exams available at this time.</p>
+  <!-- ══ Available Exams — primary section ══ -->
+  <div class="exams-section" id="available-exams">
+    <div class="section-head">
+      <div class="section-head-text">
+        <span class="section-eyebrow"><i class="fa fa-bookmark"></i> Start here</span>
+        <h2 class="section-title">
+          Available Exams
+          <span class="section-count" ng-if="c.data.examCount" ng-bind="c.data.examCount"></span>
+        </h2>
+        <p class="section-sub">Pick an exam to begin. Hover a card to see what you are walking into.</p>
+      </div>
     </div>
-    <div class="row">
-      <div class="col-sm-6 col-md-4 exam-card-wrapper" ng-repeat="exam in c.data.exams track by exam.sys_id">
-        <div class="exam-card panel panel-default">
-          <span class="exam-badge">Available</span>
-          <div class="panel-body">
-            <h4 class="exam-name">{{exam.name}}</h4>
-            <p class="exam-description">{{exam.description}}</p>
+
+    <div class="no-exams-state" ng-if="!c.data.exams.length">
+      <div class="no-exams-icon"><i class="fa fa-inbox"></i></div>
+      <h4>No exams available</h4>
+      <p>There are no active exams right now. Check back soon.</p>
+    </div>
+
+    <div class="row exam-grid">
+      <div class="col-md-6 exam-card-wrapper" ng-repeat="exam in c.data.exams track by exam.sys_id">
+        <div class="exam-card"
+             tabindex="0"
+             role="button"
+             aria-label="Start exam {{exam.name}}"
+             ng-click="c.startExam(exam.sys_id)"
+             ng-keydown="c.cardKeydown($event, exam.sys_id)">
+          <span class="card-rail" aria-hidden="true"></span>
+          <span class="card-shimmer" aria-hidden="true"></span>
+
+          <div class="exam-card-main">
+            <div class="exam-card-top">
+              <span class="exam-badge"><span class="badge-dot"></span> Available</span>
+              <span class="exam-badge random" ng-if="exam.randomized">
+                <i class="fa fa-random"></i> Randomized
+              </span>
+              <span class="exam-badge private" ng-if="exam.is_private"
+                    title="Only you and a security admin can see this exam">
+                <i class="fa fa-lock"></i> Private
+              </span>
+            </div>
+            <h3 class="exam-name" ng-bind="exam.name"></h3>
+            <p class="exam-description" ng-bind="exam.description"></p>
             <div class="exam-meta">
               <span class="meta-pill"><i class="fa fa-clock-o"></i> {{exam.duration}} min</span>
-              <span class="meta-pill"><i class="fa fa-check-circle"></i> Pass: {{exam.passing_score}}%</span>
+              <span class="meta-pill" ng-if="exam.question_count">
+                <i class="fa fa-list-ol"></i> {{exam.question_count}} questions
+              </span>
+              <span class="meta-pill"><i class="fa fa-check-circle"></i> Pass {{exam.passing_score}}%</span>
             </div>
-            <button type="button" class="btn-start-exam" ng-click="c.startExam(exam.sys_id)">
-              <i class="fa fa-play"></i> Start Exam
-            </button>
+            <span class="card-hint"><i class="fa fa-hand-o-right"></i> Hover for details</span>
           </div>
+
+          <!-- Slide-in right panel revealed on hover / focus -->
+          <div class="exam-reveal" aria-hidden="true">
+            <span class="reveal-eyebrow">Exam brief</span>
+            <ul class="reveal-list">
+              <li>
+                <i class="fa fa-clock-o"></i>
+                <span class="reveal-label">Time limit</span>
+                <span class="reveal-value">{{exam.duration}} min</span>
+              </li>
+              <li>
+                <i class="fa fa-list-ol"></i>
+                <span class="reveal-label">Questions</span>
+                <span class="reveal-value" ng-bind="exam.question_count || '—'"></span>
+              </li>
+              <li ng-if="exam.randomized">
+                <i class="fa fa-random"></i>
+                <span class="reveal-label">Drawn from</span>
+                <span class="reveal-value">{{exam.bank_size}} in bank</span>
+              </li>
+              <li>
+                <i class="fa fa-trophy"></i>
+                <span class="reveal-label">Pass mark</span>
+                <span class="reveal-value">{{exam.passing_score}}%</span>
+              </li>
+              <li>
+                <i class="fa fa-flag-o"></i>
+                <span class="reveal-label">Review</span>
+                <span class="reveal-value">Flag &amp; jump</span>
+              </li>
+            </ul>
+            <span class="reveal-cta"><i class="fa fa-play"></i> Start Exam</span>
+          </div>
+
+          <button type="button"
+                  class="btn-start-exam"
+                  ng-click="c.startExam(exam.sys_id); $event.stopPropagation()">
+            <i class="fa fa-play"></i> Start Exam
+          </button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ Quick Links — compact secondary strip ══ -->
+  <div class="icon-links-section">
+    <div class="section-head compact">
+      <div class="section-head-text">
+        <h2 class="section-title small">Quick Links</h2>
+      </div>
+    </div>
+    <div class="quick-strip">
+      <div class="quick-tile" tabindex="0" role="button" ng-click="c.goStayTuned()" ng-keydown="c.tileKeydown($event, 'stay')">
+        <span class="quick-icon blue"><i class="fa fa-book"></i></span>
+        <span class="quick-text">
+          <span class="quick-title">Study Material</span>
+          <span class="quick-desc">Guides &amp; resources</span>
+        </span>
+      </div>
+      <div class="quick-tile is-live" tabindex="0" role="button" ng-click="c.goMyResults()" ng-keydown="c.tileKeydown($event, 'results')">
+        <span class="quick-icon green"><i class="fa fa-graduation-cap"></i></span>
+        <span class="quick-text">
+          <span class="quick-title">My Results</span>
+          <span class="quick-desc">Scores &amp; answers</span>
+        </span>
+      </div>
+      <div class="quick-tile" tabindex="0" role="button" ng-click="c.goStayTuned()" ng-keydown="c.tileKeydown($event, 'stay')">
+        <span class="quick-icon orange"><i class="fa fa-clock-o"></i></span>
+        <span class="quick-text">
+          <span class="quick-title">Practice Tests</span>
+          <span class="quick-desc">Mock exams</span>
+        </span>
+      </div>
+      <div class="quick-tile" tabindex="0" role="button" ng-click="c.goStayTuned()" ng-keydown="c.tileKeydown($event, 'stay')">
+        <span class="quick-icon purple"><i class="fa fa-users"></i></span>
+        <span class="quick-text">
+          <span class="quick-title">Discussion</span>
+          <span class="quick-desc">Connect with peers</span>
+        </span>
+      </div>
+      <div class="quick-tile" tabindex="0" role="button" ng-click="c.goStayTuned()" ng-keydown="c.tileKeydown($event, 'stay')">
+        <span class="quick-icon teal"><i class="fa fa-question-circle"></i></span>
+        <span class="quick-text">
+          <span class="quick-title">Help</span>
+          <span class="quick-desc">Get assistance</span>
+        </span>
+      </div>
+      <div class="quick-tile" tabindex="0" role="button" ng-click="c.goStayTuned()" ng-keydown="c.tileKeydown($event, 'stay')">
+        <span class="quick-icon gray"><i class="fa fa-cog"></i></span>
+        <span class="quick-text">
+          <span class="quick-title">Settings</span>
+          <span class="quick-desc">Preferences</span>
+        </span>
       </div>
     </div>
   </div>

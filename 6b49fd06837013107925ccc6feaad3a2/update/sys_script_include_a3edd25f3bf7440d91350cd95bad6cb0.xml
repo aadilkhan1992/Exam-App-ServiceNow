@@ -5,7 +5,7 @@
         <api_name>x_2319667_online_0.ExamSheetImporter</api_name>
         <caller_access/>
         <client_callable>false</client_callable>
-        <description>Creates an exam record from admin-supplied details, then parses an uploaded .xlsx question sheet (Q. No., Question Type, Question, Option A-E, Correct Option) into question and answer records for that exam.</description>
+        <description>Creates or updates an exam record from admin-supplied details, then parses an uploaded .xlsx question sheet (Q. No., Question Type, Question, Option A-E, Correct Option) into question and answer records for that exam. Also owns exam visibility (public vs private), the owner-guarded activate/deactivate switch, and an append mode that adds a sheet to an existing question bank instead of replacing it.</description>
         <mobile_callable>false</mobile_callable>
         <name>ExamSheetImporter</name>
         <sandbox_callable>false</sandbox_callable>
@@ -43,6 +43,12 @@ ExamSheetImporter.prototype = {
     _int: function (value, fallback) {
         var parsed = parseInt(value, 10)
         return isNaN(parsed) ? fallback : parsed
+    },
+
+    // Normalizes the many shapes a boolean arrives in: true, 'true', '1', 1.
+    _bool: function (value) {
+        var text = ('' + (value === null || value === undefined ? '' : value)).toLowerCase()
+        return text === 'true' || text === '1'
     },
 
     // Maps normalized header -> the literal header key used by getRow().
@@ -112,6 +118,75 @@ ExamSheetImporter.prototype = {
     },
 
     /* ─────────────────────────────────────────────────────────────
+       Visibility
+       ───────────────────────────────────────────────────────────── */
+
+    // Exams created before the visibility flag existed stay public, so the
+    // portal keeps listing them exactly as it did before.
+    isPublicExam: function (examGr) {
+        if (!examGr) return false
+        var raw = this._str(examGr.getValue('is_public'))
+        if (!raw) return true
+        return this._bool(raw)
+    },
+
+    // What a portal visitor may open: a published public exam, or any exam the
+    // caller owns or oversees as a security_admin.
+    canSeeExam: function (examGr) {
+        if (!examGr) return false
+        if (this.canManageExam(examGr)) return true
+        return this._bool(examGr.getValue('active')) && this.isPublicExam(examGr)
+    },
+
+    /* ─────────────────────────────────────────────────────────────
+       Activation — the owner may retire their own exam
+       ───────────────────────────────────────────────────────────── */
+
+    setExamActive: function (examId, makeActive) {
+        examId = this._str(examId)
+
+        var result = { success: false, errors: [] }
+
+        var exam = new GlideRecord(this.EXAM_TABLE)
+        if (!examId || !exam.get(examId)) {
+            result.errors.push('That exam no longer exists.')
+            return result
+        }
+
+        if (!this.canManageExam(exam)) {
+            result.errors.push('You can only activate or deactivate an exam that you created.')
+            return result
+        }
+
+        var activate = this._bool(makeActive)
+
+        if (activate) {
+            // Refuse to publish an exam that has nothing to ask.
+            var bank = new GlideRecord(this.QUESTION_TABLE)
+            bank.addQuery('exam', examId)
+            bank.addQuery('active', true)
+            bank.setLimit(1)
+            bank.query()
+            if (!bank.hasNext()) {
+                result.errors.push('This exam has no active questions yet, so it cannot be activated.')
+                return result
+            }
+        }
+
+        exam.setValue('active', activate)
+        if (!exam.update()) {
+            result.errors.push('The exam could not be updated. Check your permissions.')
+            return result
+        }
+
+        result.success = true
+        result.active = activate
+        result.exam_id = examId
+        result.exam_name = this._str(exam.getValue('name'))
+        return result
+    },
+
+    /* ─────────────────────────────────────────────────────────────
        Step 1 — create the exam record
        ───────────────────────────────────────────────────────────── */
 
@@ -123,6 +198,11 @@ ExamSheetImporter.prototype = {
         var duration = this._int(payload.duration, 0)
         var passingScore = this._int(payload.passing_score, 70)
         var description = this._str(payload.description)
+        // Visibility defaults to public, so an omitted flag keeps the old behaviour.
+        var isPublic =
+            payload.is_public === undefined || payload.is_public === null
+                ? true
+                : this._bool(payload.is_public)
 
         var errors = []
         if (!name) errors.push('Exam name is required.')
@@ -144,6 +224,9 @@ ExamSheetImporter.prototype = {
         gr.setValue('passing_score', passingScore)
         // Stamps the author so the Exam Builder can scope the exam to them.
         gr.setValue('owner', gs.getUserID())
+        // Public exams are listed for every portal user; private ones only for
+        // the author and a security_admin.
+        gr.setValue('is_public', isPublic)
         // Stays hidden from candidates until questions import successfully.
         gr.setValue('active', false)
 
@@ -159,7 +242,85 @@ ExamSheetImporter.prototype = {
             question_count: questionCount,
             duration: duration,
             passing_score: passingScore,
+            is_public: isPublic,
         }
+    },
+
+    /* ─────────────────────────────────────────────────────────────
+       Step 1 (alternative) — reuse an exam that already exists, so a
+       second sheet just adds more questions to its bank
+       ───────────────────────────────────────────────────────────── */
+
+    updateExam: function (examId, payload) {
+        examId = this._str(examId)
+        payload = payload || {}
+
+        var exam = new GlideRecord(this.EXAM_TABLE)
+        if (!examId || !exam.get(examId)) {
+            return { success: false, errors: ['That exam no longer exists.'] }
+        }
+
+        if (!this.canManageExam(exam)) {
+            return { success: false, errors: ['You can only add questions to an exam that you created.'] }
+        }
+
+        // Anything the caller leaves out keeps the value already on the record.
+        var name = this._str(payload.name) || this._str(exam.getValue('name'))
+        var questionCount = this._int(payload.question_count, this._int(exam.getValue('question_count'), 0))
+        var duration = this._int(payload.duration, this._int(exam.getValue('duration'), 0))
+        var passingScore = this._int(payload.passing_score, this._int(exam.getValue('passing_score'), 70))
+        var description =
+            payload.description === undefined || payload.description === null
+                ? this._str(exam.getValue('description'))
+                : this._str(payload.description)
+        var isPublic =
+            payload.is_public === undefined || payload.is_public === null
+                ? this.isPublicExam(exam)
+                : this._bool(payload.is_public)
+
+        var errors = []
+        if (!name) errors.push('Exam name is required.')
+        if (name.length > 40) errors.push('Exam name must be 40 characters or fewer.')
+        if (questionCount < 0) errors.push('Number of questions cannot be negative.')
+        if (duration <= 0) errors.push('Exam time must be greater than zero minutes.')
+        if (passingScore < 0 || passingScore > 100) errors.push('Passing score must be between 0 and 100.')
+
+        if (errors.length) {
+            return { success: false, errors: errors }
+        }
+
+        exam.setValue('name', name)
+        exam.setValue('description', description)
+        exam.setValue('question_count', questionCount)
+        exam.setValue('duration', duration)
+        exam.setValue('passing_score', passingScore)
+        exam.setValue('is_public', isPublic)
+
+        if (!exam.update()) {
+            return { success: false, errors: ['The exam could not be updated. Check your permissions.'] }
+        }
+
+        return {
+            success: true,
+            exam_id: examId,
+            name: name,
+            question_count: questionCount,
+            duration: duration,
+            passing_score: passingScore,
+            is_public: isPublic,
+            existing: true,
+            active: this._bool(exam.getValue('active')),
+            bank_size: this.countActiveQuestions(examId),
+        }
+    },
+
+    // Size of an exam's usable question bank.
+    countActiveQuestions: function (examId) {
+        var q = new GlideRecord(this.QUESTION_TABLE)
+        q.addQuery('exam', this._str(examId))
+        q.addQuery('active', true)
+        q.query()
+        return q.getRowCount()
     },
 
     /* ─────────────────────────────────────────────────────────────
@@ -211,6 +372,11 @@ ExamSheetImporter.prototype = {
             return result
         }
 
+        // What the bank held before this sheet. The publish decision below and
+        // the ordering of appended questions both depend on it.
+        var bankBefore = this.countActiveQuestions(examId)
+        var orderOffset = 0
+
         if (replaceExisting) {
             var guard = this._assertSafeToReplace(examId)
             if (guard) {
@@ -218,6 +384,11 @@ ExamSheetImporter.prototype = {
                 return result
             }
             this._deleteExistingQuestions(examId)
+            bankBefore = 0
+        } else {
+            // Appending: shift the sheet's ordering past the questions already
+            // in the bank so the new rows land after them instead of colliding.
+            orderOffset = this._maxQuestionOrder(examId)
         }
 
         var parser = new sn_impex.GlideExcelParser()
@@ -299,7 +470,7 @@ ExamSheetImporter.prototype = {
             questionGr.initialize()
             questionGr.setValue('exam', examId)
             questionGr.setValue('question_text', questionText.substring(0, 4000))
-            questionGr.setValue('order', order)
+            questionGr.setValue('order', orderOffset + order)
             questionGr.setValue('points', 1)
             questionGr.setValue('active', true)
             var questionId = questionGr.insert()
@@ -333,29 +504,38 @@ ExamSheetImporter.prototype = {
             return result
         }
 
-        // Reconcile the configured question count with what actually imported.
+        var bankAfter = this.countActiveQuestions(examId)
+
+        // Reconcile the configured question count with the bank that now exists.
         var configured = this._int(exam.getValue('question_count'), 0)
-        if (configured > result.questions_created) {
-            exam.setValue('question_count', result.questions_created)
+        if (configured > bankAfter) {
+            exam.setValue('question_count', bankAfter)
             result.warnings.push(
-                'Only ' +
-                    result.questions_created +
-                    ' questions were imported, so the exam now asks all ' +
-                    result.questions_created +
-                    ' instead of ' +
+                'The exam asked for ' +
                     configured +
+                    ' questions but the bank holds ' +
+                    bankAfter +
+                    ', so it now asks all ' +
+                    bankAfter +
                     '.'
             )
         }
-        // Publish the exam now that it has a usable question bank.
-        exam.setValue('active', true)
+
+        // Publish an exam that has never had a usable bank. An exam whose owner
+        // deliberately deactivated it stays off the portal — adding questions is
+        // not a request to republish it.
+        var publish = this._bool(exam.getValue('active')) || bankBefore === 0
+        exam.setValue('active', publish)
         exam.update()
 
         result.success = true
         result.exam_id = examId
         result.exam_name = this._str(exam.getValue('name'))
         result.question_count = this._int(exam.getValue('question_count'), 0)
-        result.bank_size = result.questions_created
+        result.bank_size = bankAfter
+        result.bank_before = bankBefore
+        result.appended = !replaceExisting && bankBefore > 0
+        result.active = publish
         return result
     },
 
@@ -390,6 +570,18 @@ ExamSheetImporter.prototype = {
             return 'This exam already has recorded attempts, so its existing questions cannot be replaced.'
         }
         return ''
+    },
+
+    // Highest order value in the bank, so appended questions can start after it.
+    _maxQuestionOrder: function (examId) {
+        var q = new GlideRecord(this.QUESTION_TABLE)
+        q.addQuery('exam', this._str(examId))
+        q.orderByDesc('order')
+        q.setLimit(1)
+        q.query()
+        if (!q.next()) return 0
+        var max = this._int(q.getValue('order'), 0)
+        return max > 0 ? max : 0
     },
 
     _deleteExistingQuestions: function (examId) {
