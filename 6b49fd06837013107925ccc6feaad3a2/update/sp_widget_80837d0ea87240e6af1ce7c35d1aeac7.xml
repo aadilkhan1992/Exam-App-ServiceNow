@@ -408,6 +408,10 @@
     c.openExam = function (examId) {
         window.location.href = '?id=x_2319667_online_0_exam&exam_id=' + examId;
     };
+
+    c.goAiGenerator = function () {
+        window.location.href = '?id=x_2319667_online_0_ai_question_generator';
+    };
 };
 ]]></client_script>
         <controller_as>c</controller_as>
@@ -656,6 +660,58 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .btn-create-exam:hover::after {
+  left: 130%;
+}
+
+/* ── AI Generator button &amp; head actions wrapper ──────────── */
+.builder-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.btn-ai-generator {
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 28px;
+  border: 2px solid rgba(139, 92, 246, 0.5);
+  border-radius: 100px;
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.12), rgba(99, 102, 241, 0.12));
+  color: #6d28d9;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.35s $eb-ease, box-shadow 0.35s $eb-ease, background 0.35s ease, border-color 0.35s ease;
+}
+
+.btn-ai-generator::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(139, 92, 246, 0.3), transparent);
+  transform: skewX(-18deg);
+  transition: left 0.75s $eb-ease;
+}
+
+.btn-ai-generator:hover,
+.btn-ai-generator:focus {
+  color: #fff;
+  background: linear-gradient(135deg, #8b5cf6, #6366f1);
+  border-color: transparent;
+  transform: translateY(-3px);
+  box-shadow: 0 18px 36px -14px rgba(139, 92, 246, 0.8);
+}
+
+.btn-ai-generator:hover::after {
   left: 130%;
 }
 
@@ -1501,10 +1557,14 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
     flex-direction: column;
   }
   .btn-create-exam,
+  .btn-ai-generator,
   .builder-actions .btn-builder-primary,
   .builder-actions .btn-builder-ghost {
     width: 100%;
     justify-content: center;
+  }
+  .builder-head-actions {
+    width: 100%;
   }
   .field-grid {
     grid-template-columns: 1fr;
@@ -1761,9 +1821,14 @@ $eb-ease: cubic-bezier(0.22, 1, 0.36, 1);
             questions and answers from a spreadsheet.
           </p>
         </div>
-        <button type="button" class="btn-create-exam" ng-click="c.start()" ng-if="c.step === 'idle'">
-          <i class="fa fa-plus-circle"></i> Create your exam
-        </button>
+        <div class="builder-head-actions" ng-if="c.step === 'idle'">
+          <button type="button" class="btn-create-exam" ng-click="c.start()">
+            <i class="fa fa-plus-circle"></i> Create your exam
+          </button>
+          <button type="button" class="btn-ai-generator" ng-click="c.goAiGenerator()">
+            <i class="fa fa-magic"></i> Upload Images with AI
+          </button>
+        </div>
         <button type="button" class="btn-builder-ghost" ng-click="c.cancel()" ng-if="c.step === 'details'">
           <i class="fa fa-times"></i> Cancel
         </button>
