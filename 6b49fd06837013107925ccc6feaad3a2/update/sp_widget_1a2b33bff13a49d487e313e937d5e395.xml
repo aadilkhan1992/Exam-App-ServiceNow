@@ -6,15 +6,18 @@
 
     c.loading = false;
     c.filter = 'all';          // 'all' | 'incorrect' | 'flagged' | 'unanswered'
+    c.deletingId = '';
+    c.deleteNotice = '';
 
     c.hasDetail = function () {
         return !!(c.data.detail && c.data.detail.sys_id);
     };
 
     c.openAttempt = function (attemptId) {
-        if (c.loading) return;
+        if (c.loading || c.deletingId) return;
         c.loading = true;
         c.filter = 'all';
+        c.deleteNotice = '';
         c.data.action = 'load_detail';
         c.data.attempt_id = attemptId;
         c.server.update().then(function () {
@@ -28,6 +31,41 @@
         c.data.error = '';
         c.data.attempt_id = '';
         c.filter = 'all';
+        c.deleteNotice = '';
+    };
+
+    /* ── Delete one of your own results ───────────────────────── */
+
+    c.deleteAttempt = function (attempt) {
+        if (!attempt || !attempt.sys_id || c.deletingId || c.loading) return;
+
+        var label = attempt.exam_name || 'this exam';
+        if (
+            !window.confirm(
+                'Delete your result for "' +
+                    label +
+                    '"? Your score and every answer you gave are removed, and the exam becomes available to take again. This cannot be undone.'
+            )
+        ) {
+            return;
+        }
+
+        c.deletingId = attempt.sys_id;
+        c.deleteNotice = '';
+        c.data.action = 'delete_attempt';
+        c.data.attempt_id = attempt.sys_id;
+
+        c.server.update().then(function () {
+            c.deletingId = '';
+            c.data.action = null;
+            c.data.attempt_id = '';
+            c.filter = 'all';
+            var result = c.data.deleteResult;
+            if (result && result.success) {
+                c.deleteNotice =
+                    'Your result for "' + result.exam_name + '" was deleted. You can take that exam again.';
+            }
+        });
     };
 
     c.setFilter = function (value) {
@@ -275,7 +313,54 @@
 }
 
 .attempt-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
   flex-shrink: 0;
+}
+
+/* ── Delete a result ──────────────────────────────────────── */
+.detail-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.detail-toolbar .back-link {
+  margin-bottom: 0;
+}
+
+.btn-delete-result {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border: 2px solid rgba(0, 0, 0, 0.12);
+  border-radius: 22px;
+  background: transparent;
+  color: $text-color;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.22s ease;
+}
+
+.btn-delete-result:hover:not(:disabled),
+.btn-delete-result:focus:not(:disabled) {
+  border-color: rgba(198, 40, 40, 0.55);
+  background: rgba(198, 40, 40, 0.07);
+  color: #b3261e;
+}
+
+.btn-delete-result:disabled,
+.btn-delete-result[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 /* ── Detail summary ───────────────────────────────────────── */
@@ -568,7 +653,11 @@ li.opt-wrong-selected .option-note {
     align-items: flex-start;
   }
   .attempt-action,
-  .attempt-action .btn-primary-action {
+  .attempt-action .btn-primary-action,
+  .attempt-action .btn-delete-result {
+    width: 100%;
+  }
+  .detail-toolbar .btn-delete-result {
     width: 100%;
   }
   .response-head {
@@ -787,8 +876,7 @@ $oep-violet: #8b5cf6;
     transition-duration: 0.01ms !important;
     transition-delay: 0ms !important;
   }
-}
-</css>
+}</css>
         <data_table>sp_instance</data_table>
         <demo_data/>
         <description>Shows the signed-in user every exam attempt they have made, and the per-question breakdown of each attempt: the question, the answer they selected, the correct answer, and whether they got it right.</description>
@@ -807,6 +895,7 @@ $oep-violet: #8b5cf6;
     data.attempts = [];
     data.detail = null;
     data.error = '';
+    data.deleteResult = null;
     var opts = options || {};
     data.maxAttempts = parseInt(opts.max_attempts, 10) || 50;
     data.showAnswerKey = opts.show_answer_key !== false && opts.show_answer_key !== 'false';
@@ -844,7 +933,9 @@ $oep-violet: #8b5cf6;
                 total_questions: parseInt(gr.getValue('total_questions'), 10) || 0,
                 start_time: '' + gr.getDisplayValue('start_time'),
                 end_time: '' + gr.getDisplayValue('end_time'),
-                submitted_on: '' + gr.getDisplayValue('sys_created_on')
+                submitted_on: '' + gr.getDisplayValue('sys_created_on'),
+                // This list only ever holds the caller's own attempts.
+                can_delete: true
             });
         }
     }
@@ -876,6 +967,8 @@ $oep-violet: #8b5cf6;
             start_time: '' + attempt.getDisplayValue('start_time'),
             end_time: '' + attempt.getDisplayValue('end_time'),
             submitted_on: '' + attempt.getDisplayValue('sys_created_on'),
+            // An admin may read someone else's result, but only the owner may delete it.
+            can_delete: ('' + attempt.getValue('user')) === userId,
             flagged_count: 0,
             unanswered_count: 0,
             responses: []
@@ -941,6 +1034,55 @@ $oep-violet: #8b5cf6;
         data.detail = detail;
     }
 
+    // Removing a result also removes the attempt that locks the exam, so the
+    // candidate can sit it again. Ownership is re-checked here: an attempt id
+    // supplied by the client cannot be used to delete somebody else's result.
+    function deleteAttempt(attemptId) {
+        attemptId = '' + (attemptId || '');
+
+        var attempt = new GlideRecord('x_2319667_online_0_attempt');
+        if (!attemptId || !attempt.get(attemptId)) {
+            data.error = 'That exam result could not be found.';
+            return;
+        }
+        if (('' + attempt.getValue('user')) !== userId) {
+            data.error = 'You can only delete your own exam results.';
+            return;
+        }
+
+        var examName = '' + attempt.getDisplayValue('exam');
+
+        var counter = new GlideRecord('x_2319667_online_0_response');
+        counter.addQuery('attempt', attemptId);
+        counter.query();
+        var removedResponses = counter.getRowCount();
+
+        // The per-question responses go first: nothing should be left pointing
+        // at a deleted attempt.
+        var responses = new GlideRecord('x_2319667_online_0_response');
+        responses.addQuery('attempt', attemptId);
+        responses.deleteMultiple();
+
+        if (!attempt.deleteRecord()) {
+            data.error = 'That exam result could not be deleted. Please contact your administrator.';
+            return;
+        }
+
+        data.deleteResult = {
+            success: true,
+            exam_name: examName,
+            responses_removed: removedResponses
+        };
+    }
+
+    if (input && input.action === 'delete_attempt') {
+        deleteAttempt(input.attempt_id);
+        // Whether it was deleted or refused, drop back to a freshly loaded list.
+        data.detail = null;
+        loadAttemptList();
+        return;
+    }
+
     var requestedAttempt = (input && input.attempt_id) ? '' + input.attempt_id : ('' + ($sp.getParameter('attempt_id') || ''));
 
     if (input && input.action === 'load_list') {
@@ -982,6 +1124,10 @@ $oep-violet: #8b5cf6;
     <i class="fa fa-exclamation-triangle"></i> <span ng-bind="c.data.error"></span>
   </div>
 
+  <div class="alert alert-success" ng-if="c.deleteNotice">
+    <i class="fa fa-check-circle"></i> <span ng-bind="c.deleteNotice"></span>
+  </div>
+
   <!-- Empty state -->
   <div class="empty-state" ng-if="!c.data.attempts.length && !c.hasDetail()">
     <div class="empty-icon"><i class="fa fa-inbox"></i></div>
@@ -1013,9 +1159,17 @@ $oep-violet: #8b5cf6;
         </div>
       </div>
       <div class="attempt-action">
-        <button type="button" class="btn-primary-action" ng-click="c.openAttempt(a.sys_id)" ng-disabled="c.loading">
+        <button type="button" class="btn-primary-action" ng-click="c.openAttempt(a.sys_id)"
+                ng-disabled="c.loading || c.deletingId">
           <span ng-if="!c.loading"><i class="fa fa-search-plus"></i> View Answers</span>
           <span ng-if="c.loading"><i class="fa fa-spinner fa-spin"></i> Loading...</span>
+        </button>
+        <button type="button" class="btn-delete-result" ng-if="a.can_delete"
+                ng-click="c.deleteAttempt(a)"
+                ng-disabled="c.deletingId || c.loading"
+                title="Delete your result for {{a.exam_name}}">
+          <i class="fa" ng-class="c.deletingId === a.sys_id ? 'fa-spinner fa-spin' : 'fa-trash-o'"></i>
+          <span ng-bind="c.deletingId === a.sys_id ? 'Deleting...' : 'Delete'"></span>
         </button>
       </div>
     </div>
@@ -1023,9 +1177,18 @@ $oep-violet: #8b5cf6;
 
   <!-- Attempt detail -->
   <div ng-if="c.hasDetail()" class="attempt-detail">
-    <button type="button" class="btn-ghost back-link" ng-click="c.backToList()">
-      <i class="fa fa-chevron-left"></i> All results
-    </button>
+    <div class="detail-toolbar">
+      <button type="button" class="btn-ghost back-link" ng-click="c.backToList()">
+        <i class="fa fa-chevron-left"></i> All results
+      </button>
+      <button type="button" class="btn-delete-result" ng-if="c.data.detail.can_delete"
+              ng-click="c.deleteAttempt(c.data.detail)"
+              ng-disabled="c.deletingId || c.loading"
+              title="Delete your result for {{c.data.detail.exam_name}}">
+        <i class="fa" ng-class="c.deletingId ? 'fa-spinner fa-spin' : 'fa-trash-o'"></i>
+        <span ng-bind="c.deletingId ? 'Deleting...' : 'Delete this result'"></span>
+      </button>
+    </div>
 
     <div class="detail-summary" ng-class="{'is-passed': c.data.detail.passed, 'is-failed': !c.data.detail.passed}">
       <div class="detail-score" ng-class="{'passed': c.data.detail.passed, 'failed': !c.data.detail.passed}">
