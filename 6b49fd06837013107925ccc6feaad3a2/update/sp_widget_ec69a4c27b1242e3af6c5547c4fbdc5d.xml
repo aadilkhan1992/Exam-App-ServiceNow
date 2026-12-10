@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?><record_update table="sp_widget">
     <sp_widget action="INSERT_OR_UPDATE">
         <category>custom</category>
-        <client_script><![CDATA[api.controller = function ($scope) {
+        <client_script><![CDATA[api.controller = function ($scope, $element, $timeout) {
     var c = this;
 
     c.step = c.data.step || 'api_key';
@@ -16,6 +16,143 @@
     c.successMsg = '';
     c.showKeySetup = false;
     c.showApiKey = false;
+
+    // Safe digest - avoids "$digest already in progress" on mobile
+    function safeApply(fn) {
+        $timeout(function () {
+            if (fn) fn();
+        });
+    }
+
+    // Bind file input events after DOM is ready (replaces broken angular.element().scope() pattern)
+    $timeout(function () {
+        bindFileInputs();
+    });
+
+    // Re-bind whenever step changes (inputs get destroyed/recreated by ng-if)
+    $scope.$watch(function () { return c.step; }, function (newVal) {
+        if (newVal === 'upload_images') {
+            $timeout(function () {
+                bindFileInputs();
+            }, 100);
+        }
+    });
+
+    function bindFileInputs() {
+        var container = $element[0];
+        if (!container) return;
+
+        var filePicker = container.querySelector('.ai-gen-file-picker');
+        var cameraInput = container.querySelector('.ai-gen-camera-input');
+
+        if (filePicker) {
+            filePicker.removeEventListener('change', handleFileChange);
+            filePicker.addEventListener('change', handleFileChange);
+        }
+        if (cameraInput) {
+            cameraInput.removeEventListener('change', handleFileChange);
+            cameraInput.addEventListener('change', handleFileChange);
+        }
+    }
+
+    function handleFileChange(event) {
+        var files = event.target.files;
+        if (files && files.length) {
+            processSelectedFiles(files);
+            // Reset the input so the same file / camera can be used again
+            event.target.value = '';
+        }
+    }
+
+    function processSelectedFiles(files) {
+        if (!files || !files.length || !c.selectedExamId) {
+            safeApply(function () {
+                if (!c.selectedExamId) {
+                    c.errors = ['Please select an exam first.'];
+                }
+            });
+            return;
+        }
+
+        var examId = c.selectedExamId;
+        var pending = files.length;
+        var completed = 0;
+
+        for (var i = 0; i < files.length; i++) {
+            (function (file, fileIndex) {
+                // Generate unique display name for camera photos (they all have same name)
+                var displayName = file.name;
+                var uniqueId = Date.now() + '_' + fileIndex;
+                if (displayName === 'image.jpg' || displayName === 'image.jpeg' || displayName === 'image.png') {
+                    displayName = 'capture_' + (c.uploadedFiles.length + 1) + '.' + displayName.split('.').pop();
+                }
+
+                var fileEntry = { name: displayName, status: 'uploading', _uid: uniqueId };
+                
+                safeApply(function () {
+                    c.uploadedFiles.push(fileEntry);
+                });
+
+                var xhr = new XMLHttpRequest();
+                var uploadUrl = '/api/now/attachment/file?table_name=x_2319667_online_0_exam&table_sys_id=' + encodeURIComponent(examId) + '&file_name=' + encodeURIComponent(file.name);
+                xhr.open('POST', uploadUrl, true);
+                xhr.setRequestHeader('X-UserToken', window.g_ck || '');
+                xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+                xhr.timeout = 120000; // 2 minute timeout for large images on slow mobile
+
+                xhr.onload = function () {
+                    completed++;
+                    if (xhr.status === 201 || xhr.status === 200) {
+                        try {
+                            var resp = JSON.parse(xhr.responseText);
+                            var attId = resp.result ? resp.result.sys_id : '';
+                            if (attId) {
+                                safeApply(function () {
+                                    c.attachmentIds.push(attId);
+                                    fileEntry.status = 'done';
+                                });
+                            } else {
+                                safeApply(function () {
+                                    fileEntry.status = 'error';
+                                });
+                            }
+                        } catch (e) {
+                            safeApply(function () {
+                                fileEntry.status = 'error';
+                            });
+                        }
+                    } else {
+                        safeApply(function () {
+                            fileEntry.status = 'error';
+                        });
+                    }
+                };
+
+                xhr.onerror = function () {
+                    completed++;
+                    safeApply(function () {
+                        fileEntry.status = 'error';
+                        c.errors.push('Network error uploading "' + displayName + '". Check your connection.');
+                    });
+                };
+
+                xhr.ontimeout = function () {
+                    completed++;
+                    safeApply(function () {
+                        fileEntry.status = 'error';
+                        c.errors.push('Upload timed out for "' + displayName + '". Try a smaller image.');
+                    });
+                };
+
+                xhr.send(file);
+            })(files[i], i);
+        }
+    }
+
+    // Keep old method name for backward compatibility (but it won't be called by template anymore)
+    c.onFilesSelected = function (files) {
+        processSelectedFiles(files);
+    };
 
     // Step 1: Save API Key
     c.saveApiKey = function () {
@@ -93,55 +230,6 @@
     c.clearFiles = function () {
         c.uploadedFiles = [];
         c.attachmentIds = [];
-    };
-
-    // Handle file input change - upload images as attachments
-    c.onFilesSelected = function (files) {
-        if (!files || !files.length || !c.selectedExamId) return;
-        c.errors = [];
-
-        var examId = c.selectedExamId;
-        var pending = files.length;
-        var completed = 0;
-
-        for (var i = 0; i < files.length; i++) {
-            (function (file) {
-                c.uploadedFiles.push({ name: file.name, status: 'uploading' });
-
-                var xhr = new XMLHttpRequest();
-                xhr.open('POST', '/api/now/attachment/file?table_name=x_2319667_online_0_exam&table_sys_id=' + examId + '&file_name=' + encodeURIComponent(file.name), true);
-                xhr.setRequestHeader('X-UserToken', window.g_ck);
-                xhr.onload = function () {
-                    completed++;
-                    if (xhr.status === 201 || xhr.status === 200) {
-                        try {
-                            var resp = JSON.parse(xhr.responseText);
-                            var attId = resp.result ? resp.result.sys_id : '';
-                            if (attId) {
-                                c.attachmentIds.push(attId);
-                            }
-                        } catch (e) {
-                            // parse error
-                        }
-                        for (var u = 0; u < c.uploadedFiles.length; u++) {
-                            if (c.uploadedFiles[u].name === file.name) {
-                                c.uploadedFiles[u].status = 'done';
-                            }
-                        }
-                    } else {
-                        for (var u = 0; u < c.uploadedFiles.length; u++) {
-                            if (c.uploadedFiles[u].name === file.name) {
-                                c.uploadedFiles[u].status = 'error';
-                            }
-                        }
-                    }
-                    if (completed === pending) {
-                        $scope.$apply();
-                    }
-                };
-                xhr.send(file);
-            })(files[i]);
-        }
     };
 
     // Process images with AI
@@ -1586,8 +1674,7 @@
           <label class="btn ai-gen-btn ai-gen-btn-secondary ai-gen-upload-btn">
             <i class="fa fa-folder-open"></i> Choose Files
             <input type="file" multiple accept="image/*"
-                   onchange="angular.element(this).scope().c.onFilesSelected(this.files)"
-                   class="ai-gen-file-input" />
+                   class="ai-gen-file-input ai-gen-file-picker" />
           </label>
         </div>
 
@@ -1598,8 +1685,7 @@
           <label class="btn ai-gen-btn ai-gen-btn-camera ai-gen-upload-btn">
             <i class="fa fa-camera"></i> Take Photo
             <input type="file" accept="image/*" capture="environment"
-                   onchange="angular.element(this).scope().c.onFilesSelected(this.files)"
-                   class="ai-gen-file-input" />
+                   class="ai-gen-file-input ai-gen-camera-input" />
           </label>
           <span class="ai-gen-camera-hint">Use your phone or tablet camera</span>
         </div>
@@ -1675,7 +1761,7 @@
               <!-- View Mode -->
               <ng-container ng-if="!q._editing">
                 <td>{{$index + 1}}</td>
-                <td class="col-question-text">{{q.question}}</td>
+                <td class="col-question-text">{{q.question_text}}</td>
                 <td>{{q.option_a}}</td>
                 <td>{{q.option_b}}</td>
                 <td>{{q.option_c}}</td>
@@ -1705,7 +1791,7 @@
               <!-- Edit Mode -->
               <ng-container ng-if="q._editing">
                 <td>{{$index + 1}}</td>
-                <td><input type="text" class="form-control input-sm" ng-model="q.question" /></td>
+                <td><input type="text" class="form-control input-sm" ng-model="q.question_text" /></td>
                 <td><input type="text" class="form-control input-sm" ng-model="q.option_a" /></td>
                 <td><input type="text" class="form-control input-sm" ng-model="q.option_b" /></td>
                 <td><input type="text" class="form-control input-sm" ng-model="q.option_c" /></td>
