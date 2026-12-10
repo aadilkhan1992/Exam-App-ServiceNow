@@ -1,0 +1,311 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_script_include">
+    <sys_script_include action="INSERT_OR_UPDATE">
+        <access>package_private</access>
+        <active>true</active>
+        <api_name>x_2319667_online_0.GeminiImageProcessor</api_name>
+        <caller_access/>
+        <client_callable>false</client_callable>
+        <description>Processes uploaded question images via Google Gemini AI API to extract structured question data, and generates CSV/Excel-compatible output for the exam import pipeline.</description>
+        <mobile_callable>false</mobile_callable>
+        <name>GeminiImageProcessor</name>
+        <sandbox_callable>false</sandbox_callable>
+        <script><![CDATA[var GeminiImageProcessor = Class.create()
+
+GeminiImageProcessor.prototype = {
+    EXAM_TABLE: 'x_2319667_online_0_exam',
+    API_KEY_PROPERTY: 'x_2319667_online_0.gemini.api_key',
+    GEMINI_ENDPOINT: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent',
+
+    initialize: function () {},
+
+    _str: function (value) {
+        if (value === null || value === undefined) return ''
+        return ('' + value).replace(/\s+/g, ' ').trim()
+    },
+
+    getApiKey: function () {
+        return this._str(gs.getProperty(this.API_KEY_PROPERTY, ''))
+    },
+
+    setApiKey: function (apiKey) {
+        apiKey = this._str(apiKey)
+        if (!apiKey) {
+            return { success: false, message: 'API key cannot be empty.' }
+        }
+        gs.setProperty(this.API_KEY_PROPERTY, apiKey)
+        return { success: true, message: 'API key saved successfully.' }
+    },
+
+    generateToken: function () {
+        var apiKey = this.getApiKey()
+        if (!apiKey) {
+            return {
+                success: false,
+                token: '',
+                message: 'No API key configured. Please enter your Google Gemini API key first.',
+            }
+        }
+
+        // Validate by making a lightweight models list call
+        try {
+            var rm = new sn_ws.RESTMessageV2()
+            rm.setHttpMethod('GET')
+            rm.setEndpoint(
+                'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash?key=' + apiKey
+            )
+            rm.setRequestHeader('Accept', 'application/json')
+            var response = rm.execute()
+            var statusCode = response.getStatusCode()
+
+            if (statusCode == 200) {
+                return {
+                    success: true,
+                    token: apiKey,
+                    message: 'API key validated successfully. Ready to process images.',
+                }
+            } else {
+                var body = response.getBody()
+                return {
+                    success: false,
+                    token: '',
+                    message:
+                        'API key validation failed (HTTP ' +
+                        statusCode +
+                        '). Please check your Gemini API key.',
+                }
+            }
+        } catch (e) {
+            return {
+                success: false,
+                token: '',
+                message: 'Could not validate API key: ' + e.getMessage(),
+            }
+        }
+    },
+
+    processImages: function (examId, attachmentIds) {
+        var result = {
+            success: false,
+            questions: [],
+            errors: [],
+            warnings: [],
+        }
+
+        if (!examId) {
+            result.errors.push('Exam ID is required.')
+            return result
+        }
+
+        if (!attachmentIds || attachmentIds.length === 0) {
+            result.errors.push('At least one image attachment is required.')
+            return result
+        }
+
+        var apiKey = this.getApiKey()
+        if (!apiKey) {
+            result.errors.push('No Gemini API key configured. Please configure your API key first.')
+            return result
+        }
+
+        var questionNumber = 0
+
+        for (var i = 0; i < attachmentIds.length; i++) {
+            var attachmentId = this._str(attachmentIds[i])
+            if (!attachmentId) continue
+
+            var attGr = new GlideRecord('sys_attachment')
+            if (!attGr.get(attachmentId)) {
+                result.warnings.push('Attachment ' + (i + 1) + ': could not be found, skipped.')
+                continue
+            }
+
+            var contentType = this._str(attGr.getValue('content_type'))
+            if (contentType.indexOf('image') === -1) {
+                result.warnings.push(
+                    'Attachment ' +
+                        (i + 1) +
+                        ' (' +
+                        this._str(attGr.getValue('file_name')) +
+                        '): not an image, skipped.'
+                )
+                continue
+            }
+
+            try {
+                // Read attachment as base64
+                var sa = new GlideSysAttachment()
+                var base64 = sa.getContentBase64(attGr)
+
+                if (!base64) {
+                    result.warnings.push(
+                        'Attachment ' + (i + 1) + ': could not read content, skipped.'
+                    )
+                    continue
+                }
+
+                var questions = this._callGeminiApi(base64, contentType, apiKey)
+
+                if (questions && questions.length > 0) {
+                    for (var q = 0; q < questions.length; q++) {
+                        questionNumber++
+                        var qObj = questions[q]
+                        result.questions.push({
+                            q_no: qObj.q_no || questionNumber,
+                            question_text: this._str(qObj.question || qObj.question_text || ''),
+                            option_a: this._str(qObj.option_a || ''),
+                            option_b: this._str(qObj.option_b || ''),
+                            option_c: this._str(qObj.option_c || ''),
+                            option_d: this._str(qObj.option_d || ''),
+                            option_e: this._str(qObj.option_e || ''),
+                            correct_option: this._str(qObj.correct_option || ''),
+                            question_type: this._str(qObj.question_type || 'single_select'),
+                            answer_source: this._str(qObj.answer_source || 'ai_determined'),
+                        })
+                    }
+                } else {
+                    result.warnings.push(
+                        'Attachment ' + (i + 1) + ': no questions could be extracted.'
+                    )
+                }
+            } catch (e) {
+                result.errors.push('Attachment ' + (i + 1) + ': ' + e.getMessage())
+            }
+        }
+
+        if (result.questions.length > 0) {
+            result.success = true
+        } else if (result.errors.length === 0) {
+            result.errors.push('No questions could be extracted from the uploaded images.')
+        }
+
+        return result
+    },
+
+    _callGeminiApi: function (base64Content, contentType, apiKey) {
+        var rm = new sn_ws.RESTMessageV2()
+        rm.setHttpMethod('POST')
+        rm.setEndpoint(this.GEMINI_ENDPOINT + '?key=' + apiKey)
+        rm.setRequestHeader('Content-Type', 'application/json')
+
+        var requestBody = {
+            contents: [
+                {
+                    parts: [
+                        {
+                            text: 'You are an expert exam question extractor and subject matter expert. Extract ALL exam questions from this image.\n\nFor each question provide:\n- q_no: question number as shown, or sequential number if not shown\n- question: the full question text\n- option_a through option_e: the answer options (empty string if not present)\n- correct_option: the correct answer letter(s) like "A", "B", "C", "D", "E", or multiple like "A, C"\n- question_type: "single_select" or "multiple_select"\n- answer_source: "image" if the correct answer was visibly marked/highlighted/indicated in the image, or "ai_determined" if you used your subject knowledge to determine it\n\nIMPORTANT: If the correct answer is NOT marked, highlighted, circled, or otherwise indicated in the image, you MUST still determine the correct answer using your subject matter expertise and reasoning. Analyze each question carefully, consider all options, and select the most accurate answer based on your knowledge. Every question MUST have a correct_option value — never leave it empty.\n\nReturn ONLY a valid JSON array of objects with these exact keys: q_no, question, option_a, option_b, option_c, option_d, option_e, correct_option, question_type, answer_source. Do not include any markdown formatting, code fences, or other text outside the JSON array.',
+                        },
+                        {
+                            inline_data: {
+                                mime_type: contentType,
+                                data: base64Content,
+                            },
+                        },
+                    ],
+                },
+            ],
+        }
+
+        rm.setRequestBody(JSON.stringify(requestBody))
+
+        var response = rm.execute()
+        var statusCode = response.getStatusCode()
+        var body = response.getBody()
+
+        if (statusCode != 200) {
+            throw new Error(
+                'Gemini API returned HTTP ' + statusCode + ': ' + body.substring(0, 200)
+            )
+        }
+
+        var responseObj = JSON.parse(body)
+
+        if (
+            !responseObj.candidates ||
+            !responseObj.candidates[0] ||
+            !responseObj.candidates[0].content ||
+            !responseObj.candidates[0].content.parts
+        ) {
+            throw new Error('Unexpected Gemini API response structure.')
+        }
+
+        var text = responseObj.candidates[0].content.parts[0].text || ''
+
+        // Clean up potential markdown code fences
+        text = text.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim()
+
+        var questions = JSON.parse(text)
+
+        if (!Array.isArray(questions)) {
+            throw new Error('Gemini response was not a JSON array of questions.')
+        }
+
+        return questions
+    },
+
+    _escapeCSV: function (value) {
+        var str = this._str(value)
+        if (
+            str.indexOf(',') > -1 ||
+            str.indexOf('"') > -1 ||
+            str.indexOf('\n') > -1 ||
+            str.indexOf('\r') > -1
+        ) {
+            return '"' + str.replace(/"/g, '""') + '"'
+        }
+        return str
+    },
+
+    generateCSV: function (questions) {
+        var lines = []
+        lines.push(
+            'Q. No.,Question Type,Question,Option A,Option B,Option C,Option D,Option E,Correct Option'
+        )
+
+        for (var i = 0; i < questions.length; i++) {
+            var q = questions[i]
+            var row = [
+                this._escapeCSV(q.q_no),
+                this._escapeCSV(q.question_type || 'single_select'),
+                this._escapeCSV(q.question_text),
+                this._escapeCSV(q.option_a),
+                this._escapeCSV(q.option_b),
+                this._escapeCSV(q.option_c),
+                this._escapeCSV(q.option_d),
+                this._escapeCSV(q.option_e),
+                this._escapeCSV(q.correct_option),
+            ]
+            lines.push(row.join(','))
+        }
+
+        return lines.join('\r\n')
+    },
+
+    createCSVAttachment: function (examId, csvContent, fileName) {
+        if (!fileName) {
+            fileName =
+                'ai_generated_questions_' + new GlideDateTime().getNumericValue() + '.csv'
+        }
+
+        var sa = new GlideSysAttachment()
+        var attachmentId = sa.write(this.EXAM_TABLE, examId, fileName, 'text/csv', csvContent)
+
+        return this._str(attachmentId)
+    },
+
+    type: 'GeminiImageProcessor',
+}
+]]></script>
+        <sys_class_name>sys_script_include</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-09 23:06:58</sys_created_on>
+        <sys_id>4941444adc454b3c964322c1d486a99f</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>GeminiImageProcessor</sys_name>
+        <sys_package display_value="Online Exam Portal" source="x_2319667_online_0">6b49fd06837013107925ccc6feaad3a2</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Online Exam Portal">6b49fd06837013107925ccc6feaad3a2</sys_scope>
+        <sys_update_name>sys_script_include_4941444adc454b3c964322c1d486a99f</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-09 23:06:58</sys_updated_on>
+    </sys_script_include>
+</record_update>
