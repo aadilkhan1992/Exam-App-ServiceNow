@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?><database>
     <element attributes="enforce_dot_walk_cross_scope_access=true" db_object_id="b4d7a758724b4e808b328ddaa39e962e" label="Exam Attempt" name="x_2319667_online_0_attempt" type="collection">
-        <element label="Total Correct" max_length="40" name="total_correct" type="integer"/>
-        <element label="Score (%)" max_length="40" name="score" type="integer"/>
         <element label="Total Questions" max_length="40" name="total_questions" type="integer"/>
-        <element label="User" mandatory="true" max_length="32" name="user" reference="sys_user" type="reference"/>
+        <element label="End Time" max_length="40" name="end_time" type="glide_date_time"/>
+        <element label="Total Correct" max_length="40" name="total_correct" type="integer"/>
+        <element display="true" label="Exam" mandatory="true" max_length="32" name="exam" reference="x_2319667_online_0_exam" type="reference"/>
+        <element label="Score (%)" max_length="40" name="score" type="integer"/>
         <element default="not_started" label="Status" max_length="40" name="status" type="choice">
             <choice>
                 <element inactive_on_update="false" label="In Progress" sequence="2" value="in_progress"/>
                 <element inactive_on_update="false" label="Not Started" sequence="1" value="not_started"/>
-                <element inactive_on_update="false" label="Timed Out" sequence="4" value="timed_out"/>
                 <element inactive_on_update="false" label="Completed" sequence="3" value="completed"/>
+                <element inactive_on_update="false" label="Timed Out" sequence="4" value="timed_out"/>
             </choice>
         </element>
+        <element label="User" mandatory="true" max_length="32" name="user" reference="sys_user" type="reference"/>
         <element label="Start Time" max_length="40" name="start_time" type="glide_date_time"/>
         <element label="IP Address" max_length="45" name="ip_address" type="string"/>
-        <element label="End Time" max_length="40" name="end_time" type="glide_date_time"/>
-        <element display="true" label="Exam" mandatory="true" max_length="32" name="exam" reference="x_2319667_online_0_exam" type="reference"/>
         <index name="index">
             <element name="exam"/>
         </index>

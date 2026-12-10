@@ -6,6 +6,7 @@
             <sys_class_name>sys_choice_set</sys_class_name>
             <sys_created_by>admin</sys_created_by>
             <sys_created_on>2026-11-28 06:14:33</sys_created_on>
+            <sys_id>6241d763fbef4ed3b61ab1b03a03bd8b</sys_id>
             <sys_mod_count>0</sys_mod_count>
             <sys_name>status</sys_name>
             <sys_package display_value="Online Exam Portal" source="x_2319667_online_0">6b49fd06837013107925ccc6feaad3a2</sys_package>
@@ -29,6 +30,7 @@
             <sys_created_on>2026-11-28 08:26:42</sys_created_on>
             <sys_domain>global</sys_domain>
             <sys_domain_path>/</sys_domain_path>
+            <sys_id>b109d6f18389d7107925ccc6feaad3ba</sys_id>
             <sys_mod_count>0</sys_mod_count>
             <sys_updated_by>admin</sys_updated_by>
             <sys_updated_on>2026-11-28 08:26:42</sys_updated_on>
@@ -48,6 +50,7 @@
             <sys_created_on>2026-11-28 08:26:42</sys_created_on>
             <sys_domain>global</sys_domain>
             <sys_domain_path>/</sys_domain_path>
+            <sys_id>3d09d6f18389d7107925ccc6feaad3bb</sys_id>
             <sys_mod_count>0</sys_mod_count>
             <sys_updated_by>admin</sys_updated_by>
             <sys_updated_on>2026-11-28 08:26:42</sys_updated_on>
@@ -67,6 +70,7 @@
             <sys_created_on>2026-11-28 08:26:42</sys_created_on>
             <sys_domain>global</sys_domain>
             <sys_domain_path>/</sys_domain_path>
+            <sys_id>b509d6f18389d7107925ccc6feaad3bd</sys_id>
             <sys_mod_count>0</sys_mod_count>
             <sys_updated_by>admin</sys_updated_by>
             <sys_updated_on>2026-11-28 08:26:42</sys_updated_on>
@@ -86,6 +90,7 @@
             <sys_created_on>2026-11-28 08:26:42</sys_created_on>
             <sys_domain>global</sys_domain>
             <sys_domain_path>/</sys_domain_path>
+            <sys_id>f509d6f18389d7107925ccc6feaad3cb</sys_id>
             <sys_mod_count>0</sys_mod_count>
             <sys_updated_by>admin</sys_updated_by>
             <sys_updated_on>2026-11-28 08:26:42</sys_updated_on>

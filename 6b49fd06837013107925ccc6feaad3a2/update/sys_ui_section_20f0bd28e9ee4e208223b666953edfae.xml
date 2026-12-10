@@ -4,13 +4,13 @@
             <element>.begin_split</element>
             <position>0</position>
             <sys_created_by>admin</sys_created_by>
-            <sys_created_on>2026-11-28 07:38:31</sys_created_on>
+            <sys_created_on>2026-11-28 08:26:43</sys_created_on>
             <sys_id>8efa8454e61046deac41d3894932e804</sys_id>
             <sys_mod_count>0</sys_mod_count>
             <sys_ui_formatter/>
             <sys_ui_section caption="Exam Attempt Details" display_value="Exam Attempt Details" name="x_2319667_online_0_attempt" sys_domain="global" view="Default view">20f0bd28e9ee4e208223b666953edfae</sys_ui_section>
             <sys_updated_by>admin</sys_updated_by>
-            <sys_updated_on>2026-11-28 07:38:31</sys_updated_on>
+            <sys_updated_on>2026-11-28 08:26:43</sys_updated_on>
             <sys_user/>
             <type>.begin_split</type>
         </sys_ui_element>
@@ -18,13 +18,13 @@
             <element>exam</element>
             <position>1</position>
             <sys_created_by>admin</sys_created_by>
-            <sys_created_on>2026-11-28 07:38:31</sys_created_on>
+            <sys_created_on>2026-11-28 08:26:43</sys_created_on>
             <sys_id>422f4b2fd4f24fcb8d8181f81bd44009</sys_id>
             <sys_mod_count>0</sys_mod_count>
             <sys_ui_formatter/>
             <sys_ui_section caption="Exam Attempt Details" display_value="Exam Attempt Details" name="x_2319667_online_0_attempt" sys_domain="global" view="Default view">20f0bd28e9ee4e208223b666953edfae</sys_ui_section>
             <sys_updated_by>admin</sys_updated_by>
-            <sys_updated_on>2026-11-28 07:38:31</sys_updated_on>
+            <sys_updated_on>2026-11-28 08:26:43</sys_updated_on>
             <sys_user/>
             <type/>
         </sys_ui_element>
@@ -32,13 +32,13 @@
             <element>start_time</element>
             <position>2</position>
             <sys_created_by>admin</sys_created_by>
-            <sys_created_on>2026-11-28 07:38:31</sys_created_on>
+            <sys_created_on>2026-11-28 08:26:43</sys_created_on>
             <sys_id>c7ccdae3857d4e24bd5bfe5288af488a</sys_id>
             <sys_mod_count>0</sys_mod_count>
             <sys_ui_formatter/>
             <sys_ui_section caption="Exam Attempt Details" display_value="Exam Attempt Details" name="x_2319667_online_0_attempt" sys_domain="global" view="Default view">20f0bd28e9ee4e208223b666953edfae</sys_ui_section>
             <sys_updated_by>admin</sys_updated_by>
-            <sys_updated_on>2026-11-28 07:38:31</sys_updated_on>
+            <sys_updated_on>2026-11-28 08:26:43</sys_updated_on>
             <sys_user/>
             <type/>
         </sys_ui_element>
@@ -46,13 +46,13 @@
             <element>score</element>
             <position>3</position>
             <sys_created_by>admin</sys_created_by>
-            <sys_created_on>2026-11-28 07:38:31</sys_created_on>
+            <sys_created_on>2026-11-28 08:26:43</sys_created_on>
             <sys_id>5b8dc6034f354bbca30555e223c89c99</sys_id>
             <sys_mod_count>0</sys_mod_count>
             <sys_ui_formatter/>
             <sys_ui_section caption="Exam Attempt Details" display_value="Exam Attempt Details" name="x_2319667_online_0_attempt" sys_domain="global" view="Default view">20f0bd28e9ee4e208223b666953edfae</sys_ui_section>
             <sys_updated_by>admin</sys_updated_by>
-            <sys_updated_on>2026-11-28 07:38:31</sys_updated_on>
+            <sys_updated_on>2026-11-28 08:26:43</sys_updated_on>
             <sys_user/>
             <type/>
         </sys_ui_element>
@@ -60,13 +60,13 @@
             <element>total_correct</element>
             <position>4</position>
             <sys_created_by>admin</sys_created_by>
-            <sys_created_on>2026-11-28 07:38:31</sys_created_on>
+            <sys_created_on>2026-11-28 08:26:43</sys_created_on>
             <sys_id>ac341a9247384699a033d5b761a1dae4</sys_id>
             <sys_mod_count>0</sys_mod_count>
             <sys_ui_formatter/>
             <sys_ui_section caption="Exam Attempt Details" display_value="Exam Attempt Details" name="x_2319667_online_0_attempt" sys_domain="global" view="Default view">20f0bd28e9ee4e208223b666953edfae</sys_ui_section>
             <sys_updated_by>admin</sys_updated_by>
-            <sys_updated_on>2026-11-28 07:38:31</sys_updated_on>
+            <sys_updated_on>2026-11-28 08:26:43</sys_updated_on>
             <sys_user/>
             <type/>
         </sys_ui_element>
@@ -74,13 +74,13 @@
             <element>.split</element>
             <position>5</position>
             <sys_created_by>admin</sys_created_by>
-            <sys_created_on>2026-11-28 07:38:31</sys_created_on>
+            <sys_created_on>2026-11-28 08:26:43</sys_created_on>
             <sys_id>c50e970799ce498e9b7acd7f0c28f2a7</sys_id>
             <sys_mod_count>0</sys_mod_count>
             <sys_ui_formatter/>
             <sys_ui_section caption="Exam Attempt Details" display_value="Exam Attempt Details" name="x_2319667_online_0_attempt" sys_domain="global" view="Default view">20f0bd28e9ee4e208223b666953edfae</sys_ui_section>
             <sys_updated_by>admin</sys_updated_by>
-            <sys_updated_on>2026-11-28 07:38:31</sys_updated_on>
+            <sys_updated_on>2026-11-28 08:26:43</sys_updated_on>
             <sys_user/>
             <type>.split</type>
         </sys_ui_element>
@@ -88,13 +88,13 @@
             <element>user</element>
             <position>6</position>
             <sys_created_by>admin</sys_created_by>
-            <sys_created_on>2026-11-28 07:38:31</sys_created_on>
+            <sys_created_on>2026-11-28 08:26:43</sys_created_on>
             <sys_id>93bc616c494f468ea2c8d54090014533</sys_id>
             <sys_mod_count>0</sys_mod_count>
             <sys_ui_formatter/>
             <sys_ui_section caption="Exam Attempt Details" display_value="Exam Attempt Details" name="x_2319667_online_0_attempt" sys_domain="global" view="Default view">20f0bd28e9ee4e208223b666953edfae</sys_ui_section>
             <sys_updated_by>admin</sys_updated_by>
-            <sys_updated_on>2026-11-28 07:38:31</sys_updated_on>
+            <sys_updated_on>2026-11-28 08:26:43</sys_updated_on>
             <sys_user/>
             <type/>
         </sys_ui_element>
@@ -102,13 +102,13 @@
             <element>end_time</element>
             <position>7</position>
             <sys_created_by>admin</sys_created_by>
-            <sys_created_on>2026-11-28 07:38:31</sys_created_on>
+            <sys_created_on>2026-11-28 08:26:43</sys_created_on>
             <sys_id>9c3aedf33417440b8ca589bcb22444eb</sys_id>
             <sys_mod_count>0</sys_mod_count>
             <sys_ui_formatter/>
             <sys_ui_section caption="Exam Attempt Details" display_value="Exam Attempt Details" name="x_2319667_online_0_attempt" sys_domain="global" view="Default view">20f0bd28e9ee4e208223b666953edfae</sys_ui_section>
             <sys_updated_by>admin</sys_updated_by>
-            <sys_updated_on>2026-11-28 07:38:31</sys_updated_on>
+            <sys_updated_on>2026-11-28 08:26:43</sys_updated_on>
             <sys_user/>
             <type/>
         </sys_ui_element>
@@ -116,13 +116,13 @@
             <element>status</element>
             <position>8</position>
             <sys_created_by>admin</sys_created_by>
-            <sys_created_on>2026-11-28 07:38:31</sys_created_on>
+            <sys_created_on>2026-11-28 08:26:43</sys_created_on>
             <sys_id>040f420eb9db4427a7bbddee1f99a632</sys_id>
             <sys_mod_count>0</sys_mod_count>
             <sys_ui_formatter/>
             <sys_ui_section caption="Exam Attempt Details" display_value="Exam Attempt Details" name="x_2319667_online_0_attempt" sys_domain="global" view="Default view">20f0bd28e9ee4e208223b666953edfae</sys_ui_section>
             <sys_updated_by>admin</sys_updated_by>
-            <sys_updated_on>2026-11-28 07:38:31</sys_updated_on>
+            <sys_updated_on>2026-11-28 08:26:43</sys_updated_on>
             <sys_user/>
             <type/>
         </sys_ui_element>
@@ -130,13 +130,13 @@
             <element>total_questions</element>
             <position>9</position>
             <sys_created_by>admin</sys_created_by>
-            <sys_created_on>2026-11-28 07:38:31</sys_created_on>
+            <sys_created_on>2026-11-28 08:26:43</sys_created_on>
             <sys_id>f39f3774aec24404883e743718a58fd1</sys_id>
             <sys_mod_count>0</sys_mod_count>
             <sys_ui_formatter/>
             <sys_ui_section caption="Exam Attempt Details" display_value="Exam Attempt Details" name="x_2319667_online_0_attempt" sys_domain="global" view="Default view">20f0bd28e9ee4e208223b666953edfae</sys_ui_section>
             <sys_updated_by>admin</sys_updated_by>
-            <sys_updated_on>2026-11-28 07:38:31</sys_updated_on>
+            <sys_updated_on>2026-11-28 08:26:43</sys_updated_on>
             <sys_user/>
             <type/>
         </sys_ui_element>
@@ -144,13 +144,13 @@
             <element>ip_address</element>
             <position>10</position>
             <sys_created_by>admin</sys_created_by>
-            <sys_created_on>2026-11-28 07:38:31</sys_created_on>
+            <sys_created_on>2026-11-28 08:26:43</sys_created_on>
             <sys_id>0b17ebc38a4e4ad8925e1dbd4eeec2ee</sys_id>
             <sys_mod_count>0</sys_mod_count>
             <sys_ui_formatter/>
             <sys_ui_section caption="Exam Attempt Details" display_value="Exam Attempt Details" name="x_2319667_online_0_attempt" sys_domain="global" view="Default view">20f0bd28e9ee4e208223b666953edfae</sys_ui_section>
             <sys_updated_by>admin</sys_updated_by>
-            <sys_updated_on>2026-11-28 07:38:31</sys_updated_on>
+            <sys_updated_on>2026-11-28 08:26:43</sys_updated_on>
             <sys_user/>
             <type/>
         </sys_ui_element>
@@ -158,13 +158,13 @@
             <element>.end_split</element>
             <position>11</position>
             <sys_created_by>admin</sys_created_by>
-            <sys_created_on>2026-11-28 07:38:31</sys_created_on>
+            <sys_created_on>2026-11-28 08:26:43</sys_created_on>
             <sys_id>71ebf3b7b84c44edb775cefb4c44e9c9</sys_id>
             <sys_mod_count>0</sys_mod_count>
             <sys_ui_formatter/>
             <sys_ui_section caption="Exam Attempt Details" display_value="Exam Attempt Details" name="x_2319667_online_0_attempt" sys_domain="global" view="Default view">20f0bd28e9ee4e208223b666953edfae</sys_ui_section>
             <sys_updated_by>admin</sys_updated_by>
-            <sys_updated_on>2026-11-28 07:38:31</sys_updated_on>
+            <sys_updated_on>2026-11-28 08:26:43</sys_updated_on>
             <sys_user/>
             <type>.end_split</type>
         </sys_ui_element>
